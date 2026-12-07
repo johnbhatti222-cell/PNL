@@ -186,13 +186,18 @@ td.c, th.c { text-align: center; }
 .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 10px 16px;
   border-radius: 8px; z-index: 50; box-shadow: 0 4px 16px rgba(0,0,0,.2); max-width: min(640px, 92vw); }
 .toast.err { background: var(--bad); color: #fff; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; z-index: 60; padding: 20px; }
+.modal-card { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; max-width: 460px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.modal-card p { margin: 0 0 18px; line-height: 1.5; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 body.busy { cursor: progress; }
 body.busy #tab-entry { pointer-events: none; opacity: .65; }
 
 /* ---------- Print ---------- */
 @media print {
   :root { --page: #fff; --surface: #fff; --surface-2: #f3f3f3; --ink: #000; --ink-2: #444; --line: #ccc; --shadow: none; }
-  header.top .actions, nav.tabs, #tab-entry, .toast, .section-title .tools, .notice, footer .no-print { display: none !important; }
+  header.top .actions, nav.tabs, #tab-entry, .toast, .modal, .section-title .tools, .notice, footer .no-print { display: none !important; }
   header.top { position: static; }
   .card, .table-wrap, .kpi { break-inside: avoid; }
   thead th { position: static; }
@@ -287,7 +292,7 @@ body.busy #tab-entry { pointer-events: none; opacity: .65; }
           <label class="toggle"><input type="checkbox" id="pnlMonthly" checked> Monthly columns</label>
           <label class="toggle"><input type="checkbox" id="pnlPct"> % of revenue</label>
           <button class="btn" id="pnlCsv">Download CSV (Excel)</button>
-          <button class="btn" onclick="window.print()">Print / PDF</button>
+          <button class="btn printBtn">Print / PDF</button>
         </div>
       </div>
       <div class="table-wrap"><table id="pnlTable"></table></div>
@@ -299,7 +304,7 @@ body.busy #tab-entry { pointer-events: none; opacity: .65; }
         <h2 id="bvaTitle">Budget vs Actual</h2>
         <div class="tools">
           <button class="btn" id="bvaCsv">Download CSV (Excel)</button>
-          <button class="btn" onclick="window.print()">Print / PDF</button>
+          <button class="btn printBtn">Print / PDF</button>
         </div>
       </div>
       <p class="muted" id="bvaNote" style="margin-top:-4px"></p>
@@ -325,7 +330,7 @@ body.busy #tab-entry { pointer-events: none; opacity: .65; }
         <h2 id="cmpTitle">Company comparison</h2>
         <div class="tools">
           <button class="btn" id="cmpCsv">Download CSV (Excel)</button>
-          <button class="btn" onclick="window.print()">Print / PDF</button>
+          <button class="btn printBtn">Print / PDF</button>
         </div>
       </div>
       <div class="grid" style="margin-bottom:16px">
@@ -360,7 +365,7 @@ body.busy #tab-entry { pointer-events: none; opacity: .65; }
           <button class="btn" id="eReset" title="Go back to the values saved in the sheet">Undo changes</button>
           <button class="btn" id="eClear">Empty all boxes</button>
           <span class="entry-status" id="eStatus"></span>
-          <button class="btn solid" id="eSave" disabled>Save to Google Sheet</button>
+          <button class="btn solid" id="eSave" disabled>Save</button>
         </div>
         <div class="entry-grid">
           <div class="card" id="eForm"></div>
@@ -382,6 +387,12 @@ body.busy #tab-entry { pointer-events: none; opacity: .65; }
 </div>
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalMsg">
+  <div class="modal-card">
+    <p id="modalMsg"></p>
+    <div class="modal-actions"><button class="btn" id="modalCancel">Cancel</button><button class="btn solid" id="modalOk">OK</button></div>
+  </div>
+</div>
 
 <script>
 /* =====================================================================
@@ -1032,6 +1043,87 @@ function downloadCsv(rows, name) {
 }
 
 /* =====================================================================
+   In-page dialogs, safe storage and printing.
+   Browser pop-ups (confirm / alert / print) are blocked when the page runs
+   inside a preview frame, so the dashboard uses its own dialog instead.
+   ===================================================================== */
+let modalResolve = null;
+function askConfirm(message, okText = 'OK', opts = {}) {
+  const m = document.getElementById('modal');
+  document.getElementById('modalMsg').textContent = message;
+  const ok = document.getElementById('modalOk'), cancel = document.getElementById('modalCancel');
+  ok.textContent = okText;
+  ok.className = 'btn ' + (opts.danger ? 'danger' : 'solid');
+  cancel.textContent = opts.cancelText || 'Cancel';
+  cancel.classList.toggle('hidden', !!opts.noCancel);
+  if (modalResolve) modalResolve(false);
+  m.classList.remove('hidden');
+  ok.focus();
+  return new Promise(res => { modalResolve = res; });
+}
+function closeModal(result) {
+  document.getElementById('modal').classList.add('hidden');
+  const r = modalResolve; modalResolve = null;
+  if (r) r(result);
+}
+document.getElementById('modalOk').addEventListener('click', () => closeModal(true));
+document.getElementById('modalCancel').addEventListener('click', () => closeModal(false));
+document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(false); });
+document.addEventListener('keydown', e => {
+  if (document.getElementById('modal').classList.contains('hidden')) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeModal(false); }
+});
+
+const store = {
+  get(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k); } catch { return null; } },
+  has(k) { try { return !!localStorage.getItem(k); } catch { return false; } },
+  set(k, v, persist = true) { try { (persist ? localStorage : sessionStorage).setItem(k, v); } catch { /* storage blocked */ } },
+  remove(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch { /* storage blocked */ } }
+};
+
+function inFrame() { try { return window.self !== window.top; } catch { return true; } }
+
+async function doPrint() {
+  if (!inFrame()) { window.print(); return; }
+  // Inside a preview frame the browser may silently ignore print(). A real print
+  // dialog blocks until it is closed, so a near-instant return means it was blocked.
+  const t0 = performance.now();
+  try { window.print(); } catch { /* blocked */ }
+  if (performance.now() - t0 > 400) return;
+  const ok = await askConfirm('Printing is blocked because the dashboard is open inside a preview window. Download a printable copy instead? Open the downloaded file, and it will show the print dialog, where you can print or choose "Save as PDF".', 'Download printable copy');
+  if (ok) downloadPrintable();
+}
+
+/** A standalone HTML copy of the current tab (tables + chart images) that prints itself when opened. */
+function downloadPrintable() {
+  const sec = document.getElementById('tab-' + state.tab);
+  const title = (sec.querySelector('.section-title h2') || {}).textContent || 'ISP Group P&L';
+  const charts = [...sec.querySelectorAll('.card')].filter(c => c.querySelector('canvas')).map(c =>
+    `<div class="chart"><h3>${esc(c.querySelector('h3')?.textContent || '')}</h3><img src="${c.querySelector('canvas').toDataURL('image/png')}"></div>`).join('');
+  const tables = [...sec.querySelectorAll('table')].map(t => t.outerHTML).join('');
+  const notes = [...sec.querySelectorAll('.legend-note, #bvaNote')].map(n => n.textContent.trim()).filter(Boolean).map(t => `<p class="note">${esc(t)}</p>`).join('');
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+    body{font:12px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111;margin:24px}
+    h1{font-size:17px;margin:0 0 4px}.meta{color:#555;margin:0 0 16px}
+    .charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}.chart h3{font-size:12px;margin:0 0 4px}.chart img{width:100%}
+    table{border-collapse:collapse;width:100%}th,td{padding:4px 8px;border-bottom:1px solid #ddd;text-align:left}
+    td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}thead th{background:#f1f3f6;font-size:11px;color:#444}
+    tr.sec th{background:#f1f3f6;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#555}tr.line th{padding-left:20px;font-weight:400}
+    tr.sub th,tr.sub td{font-weight:600}tr.total th,tr.total td{font-weight:700;border-top:2px solid #999}tr.pct th,tr.pct td{color:#555;font-style:italic}
+    tbody th{font-weight:400;white-space:nowrap}.neg,.adv{color:#c62828}.fav{color:#006c10}.note{color:#555;font-size:11px}
+    @page{size:landscape;margin:12mm}@media print{body{margin:0}}
+  </style></head><body><h1>${esc(title)}</h1><p class="meta">${esc(document.getElementById('footerInfo').textContent)} Printed ${new Date().toLocaleString('en-IN')}.</p>
+  ${charts ? '<div class="charts">' + charts + '</div>' : ''}${tables}${notes}
+  <script>window.addEventListener('load',function(){setTimeout(function(){window.print()},300)})<\/script></body></html>`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+  a.download = (title.replace(/[^\w\- ]+/g, ' ').trim().replace(/\s+/g, '_') || 'report') + '.html';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+document.querySelectorAll('.printBtn').forEach(b => b.addEventListener('click', doPrint));
+
+/* =====================================================================
    Data entry (writes to Google Sheets through the Apps Script)
    ===================================================================== */
 let PIN = null;
@@ -1223,14 +1315,14 @@ function entryDirty() {
   if (state.tab !== 'entry' || entry.sub !== 'month' || !document.querySelector('#eForm input.amt')) return false;
   return readForm().count > 0;
 }
-function confirmDiscard() { return !entryDirty() || confirm('You have unsaved changes on the entry form. Discard them?'); }
+async function confirmDiscard() { return !entryDirty() || await askConfirm('You have unsaved changes on the entry form. Discard them?', 'Discard changes', { danger: true }); }
 
 async function saveMonth() {
   const f = readForm();
   if (f.invalid) { toast('Fix the boxes marked in red first.', true); return; }
   if (!f.count) return;
   const deletions = Object.values(f.changed).filter(v => v === null).length;
-  if (deletions && !confirm(deletions + ' saved value(s) were cleared and will be deleted from the sheet. Continue?')) return;
+  if (deletions && !(await askConfirm(deletions + ' saved value(s) were cleared and will be deleted from the sheet. Continue?', 'Delete and save', { danger: true }))) return;
   const payload = { kind: entry.kind, month: entry.month, company: entry.company, values: f.changed };
   if (f.subsChanged) payload.subs = f.subs;
   await runAction('saveMonth', payload, `Saved ${entry.kind === 'budget' ? 'budget' : 'actuals'} for ${entry.company}, ${monthLabel(entry.month)} ✓`, document.getElementById('eSave'));
@@ -1380,29 +1472,29 @@ function measureHeader() { document.documentElement.style.setProperty('--hdr', d
 window.addEventListener('resize', measureHeader);
 
 function wireEntry() {
-  document.querySelectorAll('#entrySubnav button').forEach(b => b.addEventListener('click', () => {
-    if (b.dataset.sub !== entry.sub && !confirmDiscard()) return;
+  document.querySelectorAll('#entrySubnav button').forEach(b => b.addEventListener('click', async () => {
+    if (b.dataset.sub !== entry.sub && !(await confirmDiscard())) return;
     entry.sub = b.dataset.sub; entry.key = null; renderEntry(true);
   }));
   const eCompany = document.getElementById('eCompany'), eMonth = document.getElementById('eMonth');
-  eCompany.addEventListener('change', () => {
-    if (!confirmDiscard()) { eCompany.value = entry.company; return; }
+  eCompany.addEventListener('change', async () => {
+    if (!(await confirmDiscard())) { eCompany.value = entry.company; return; }
     entry.company = eCompany.value; renderMonthForm(false);
   });
-  eMonth.addEventListener('change', () => {
+  eMonth.addEventListener('change', async () => {
     if (!/^\d{4}-\d{2}$/.test(eMonth.value)) { eMonth.value = entry.month; return; }
-    if (!confirmDiscard()) { eMonth.value = entry.month; return; }
+    if (!(await confirmDiscard())) { eMonth.value = entry.month; return; }
     entry.month = eMonth.value; renderMonthForm(false);
   });
-  document.querySelectorAll('#eKind button').forEach(b => b.addEventListener('click', () => {
-    if (b.dataset.kind === entry.kind || !confirmDiscard()) return;
+  document.querySelectorAll('#eKind button').forEach(b => b.addEventListener('click', async () => {
+    if (b.dataset.kind === entry.kind || !(await confirmDiscard())) return;
     entry.kind = b.dataset.kind; renderMonthForm(false);
   }));
   document.getElementById('eSave').addEventListener('click', saveMonth);
   document.getElementById('eCopy').addEventListener('click', copyPrevMonth);
   document.getElementById('eReset').addEventListener('click', () => renderMonthForm(true));
-  document.getElementById('eClear').addEventListener('click', () => {
-    if (!confirm('Empty every box on this form? Nothing is deleted from the sheet until you press Save.')) return;
+  document.getElementById('eClear').addEventListener('click', async () => {
+    if (!(await askConfirm('Empty every box on this form? Nothing is deleted from the sheet until you press Save.', 'Empty boxes'))) return;
     document.querySelectorAll('#eForm input.amt, #eSubs input.amt').forEach(i => { i.value = ''; });
     updateEntryStatus();
   });
@@ -1439,7 +1531,7 @@ function wireEntry() {
     } else if (btn.dataset.act === 'saveCo') {
       const tr = btn.closest('tr'), oldName = tr.dataset.old;
       const name = tr.querySelector('[data-f=name]').value.trim(), active = tr.querySelector('[data-f=active]').value === '1';
-      if (name !== oldName && !confirm(`Rename "${oldName}" to "${name}"? All existing data rows for this company are renamed too.`)) return;
+      if (name !== oldName && !(await askConfirm(`Rename "${oldName}" to "${name}"? All existing data rows for this company are renamed too.`, 'Rename'))) return;
       if (await runAction('updateCompany', { oldName, name, active }, `Company "${name}" updated ✓`, btn) && entry.company === oldName) entry.company = name;
     }
   });
@@ -1465,10 +1557,10 @@ function wireEntry() {
       await runAction('moveHead', { head: tr.dataset.old, dir: btn.dataset.act === 'up' ? -1 : 1 }, 'Order updated ✓', btn);
     } else if (btn.dataset.act === 'saveHead') {
       const oldName = tr.dataset.old, head = tr.querySelector('[data-f=head]').value.trim();
-      if (head !== oldName && !confirm(`Rename "${oldName}" to "${head}"? All existing Actual and Budget rows for this head are renamed too.`)) return;
+      if (head !== oldName && !(await askConfirm(`Rename "${oldName}" to "${head}"? All existing Actual and Budget rows for this head are renamed too.`, 'Rename'))) return;
       await runAction('updateHead', { oldName, head, section: tr.querySelector('[data-f=section]').value, arpu: tr.querySelector('[data-f=arpu]').checked }, `Head "${head}" updated ✓`, btn);
     } else if (btn.dataset.act === 'delHead') {
-      if (!confirm(`Delete the head "${tr.dataset.old}"?`)) return;
+      if (!(await askConfirm(`Delete the head "${tr.dataset.old}"?`, 'Delete', { danger: true }))) return;
       await runAction('deleteHead', { head: tr.dataset.old }, `Deleted "${tr.dataset.old}" ✓`, btn);
     }
   });
@@ -1518,10 +1610,10 @@ async function unlock(pin, remember) {
   btn.disabled = true; btn.textContent = 'Loading…';
   try {
     const data = await fetchData(pin);
-    (remember ? localStorage : sessionStorage).setItem(PIN_KEY, pin);
+    store.set(PIN_KEY, pin, remember);
     start(data, 'sheet');
   } catch (e) {
-    localStorage.removeItem(PIN_KEY); sessionStorage.removeItem(PIN_KEY);
+    store.remove(PIN_KEY);
     err.textContent = e.message === 'Failed to fetch' ? 'Could not reach Google Apps Script. Check the URL and that the web app is deployed with access "Anyone".' : e.message;
   } finally { btn.disabled = false; btn.textContent = 'Unlock dashboard'; }
 }
@@ -1531,7 +1623,7 @@ async function unlock(pin, remember) {
    ===================================================================== */
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
-  localStorage.setItem('ispPnlTheme', t);
+  store.set('ispPnlTheme', t);
   document.getElementById('themeBtn').textContent = t === 'dark' ? 'Light' : 'Dark';
   chartDefaults();
   if (IDX) renderAll();
@@ -1551,21 +1643,21 @@ document.getElementById('pnlCsv').addEventListener('click', () => downloadCsv(la
 document.getElementById('bvaCsv').addEventListener('click', () => downloadCsv(lastBvaCsv, 'Budget_vs_Actual'));
 document.getElementById('cmpCsv').addEventListener('click', () => downloadCsv(lastCmpCsv, 'Company_Comparison'));
 document.getElementById('themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
-document.getElementById('lockBtn').addEventListener('click', () => {
-  if (!confirmDiscard()) return;
-  localStorage.removeItem(PIN_KEY); sessionStorage.removeItem(PIN_KEY);
+document.getElementById('lockBtn').addEventListener('click', async () => {
+  if (!(await confirmDiscard())) return;
+  store.remove(PIN_KEY);
   location.href = location.pathname;
 });
 document.getElementById('refreshBtn').addEventListener('click', async () => {
-  if (!confirmDiscard()) return;
+  if (!(await confirmDiscard())) return;
   if (SOURCE === 'demo') { start(demoData(), 'demo'); return; }
-  const pin = localStorage.getItem(PIN_KEY) || sessionStorage.getItem(PIN_KEY);
+  const pin = PIN || store.get(PIN_KEY);
   if (!pin) { location.reload(); return; }
   const b = document.getElementById('refreshBtn'); b.textContent = 'Loading…'; b.disabled = true;
-  try { start(await fetchData(pin), 'sheet'); } catch (e) { alert(e.message); } finally { b.textContent = 'Refresh'; b.disabled = false; }
+  try { start(await fetchData(pin), 'sheet'); } catch (e) { toast(e.message, true); } finally { b.textContent = 'Refresh'; b.disabled = false; }
 });
-document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => {
-  if (b.dataset.tab !== state.tab && !confirmDiscard()) return;
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', async () => {
+  if (b.dataset.tab !== state.tab && !(await confirmDiscard())) return;
   state.tab = b.dataset.tab;
   document.querySelectorAll('nav.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + state.tab));
@@ -1573,10 +1665,10 @@ document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('cl
 }));
 
 (function init() {
-  setTheme(localStorage.getItem('ispPnlTheme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  setTheme(store.get('ispPnlTheme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   if (new URLSearchParams(location.search).has('demo')) { start(demoData(), 'demo'); return; }
-  const saved = localStorage.getItem(PIN_KEY) || sessionStorage.getItem(PIN_KEY);
-  if (saved && CONFIG.APPS_SCRIPT_URL) unlock(saved, !!localStorage.getItem(PIN_KEY));
+  const saved = store.get(PIN_KEY);
+  if (saved && CONFIG.APPS_SCRIPT_URL) unlock(saved, store.has(PIN_KEY));
 })();
 </script>
 </body>
