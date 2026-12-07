@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ISP Group P&amp;L Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --ink: #191919;
+  --ink-2: #5f6368;
+  --line: #e4e6ea;
+  --axis: #c2c2c2;
+  --accent: #1b64be;
+  --good: #006c10;
+  --bad: #c62828;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 1px 1px rgba(0,0,0,.03);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0e0f11;
+  --surface: #191919;
+  --surface-2: #222326;
+  --ink: #efefef;
+  --ink-2: #a0a0a0;
+  --line: #303030;
+  --axis: #474747;
+  --accent: #6aabf1;
+  --good: #53c556;
+  --bad: #ff7b7b;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+  --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--page); color: var(--ink);
+}
+button, select, input { font: inherit; color: inherit; }
+.num, td.n, th.n { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.muted { color: var(--ink-2); }
+.hidden { display: none !important; }
+
+/* ---------- Login ---------- */
+#login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login-card {
+  width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 14px; padding: 28px; box-shadow: var(--shadow);
+}
+.login-card h1 { font-size: 20px; margin: 0 0 4px; }
+.login-card p { margin: 0 0 18px; color: var(--ink-2); }
+.login-card label { display: block; font-weight: 600; margin-bottom: 6px; }
+.login-card input[type=password] {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface);
+}
+.login-card .row { display: flex; align-items: center; gap: 8px; margin: 12px 0 16px; color: var(--ink-2); }
+.btn {
+  border: 1px solid var(--axis); background: var(--surface); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; width: 100%; padding: 10px; font-weight: 600; }
+:root[data-theme="dark"] .btn.primary { color: #0b0b0b; }
+.btn.link { border: none; background: none; color: var(--accent); padding: 0; text-decoration: underline; }
+.err { color: var(--bad); min-height: 20px; margin-top: 10px; }
+
+/* ---------- App shell ---------- */
+header.top {
+  position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.top-inner { max-width: 1320px; margin: 0 auto; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.brand { font-weight: 700; font-size: 16px; margin-right: auto; }
+.brand small { display: block; font-weight: 400; font-size: 12px; color: var(--ink-2); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters label { font-size: 12px; color: var(--ink-2); display: flex; flex-direction: column; gap: 2px; }
+.filters select { padding: 6px 8px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); min-width: 130px; }
+.actions { display: flex; gap: 6px; }
+nav.tabs { max-width: 1320px; margin: 0 auto; padding: 0 20px; display: flex; gap: 4px; overflow-x: auto; }
+nav.tabs button {
+  border: none; background: none; padding: 10px 14px; cursor: pointer; color: var(--ink-2);
+  border-bottom: 2px solid transparent; white-space: nowrap;
+}
+nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+main { max-width: 1320px; margin: 0 auto; padding: 20px; }
+.notice {
+  background: var(--surface); border: 1px solid var(--line); border-left: 4px solid #f2a600; border-radius: 8px;
+  padding: 10px 14px; margin-bottom: 16px;
+}
+.notice ul { margin: 6px 0 0; padding-left: 18px; }
+.section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; }
+.section-title h2 { font-size: 17px; margin: 0; }
+.section-title .tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+/* ---------- KPI tiles ---------- */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.kpi .label { font-size: 12px; color: var(--ink-2); }
+.kpi .value { font-size: 24px; font-weight: 650; margin: 4px 0 2px; letter-spacing: -.01em; }
+.kpi .sub { font-size: 12px; color: var(--ink-2); }
+.delta.up { color: var(--good); } .delta.down { color: var(--bad); }
+
+/* ---------- Cards & charts ---------- */
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid .wide { grid-column: 1 / -1; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); min-width: 0; }
+.card h3 { font-size: 14px; margin: 0 0 2px; }
+.card .desc { font-size: 12px; color: var(--ink-2); margin: 0 0 10px; }
+.chart-box { position: relative; height: 280px; }
+.chart-box.tall { height: 360px; }
+
+/* ---------- Tables ---------- */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); }
+thead th { position: sticky; top: 0; background: var(--surface-2); font-size: 12px; color: var(--ink-2); font-weight: 600; text-align: left; }
+tbody th { text-align: left; font-weight: 400; white-space: nowrap; }
+td.n.neg { color: var(--bad); }
+tr.sec th { font-weight: 600; background: var(--surface-2); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); }
+tr.line th { padding-left: 26px; }
+tr.sub th, tr.sub td { font-weight: 600; }
+tr.total th, tr.total td { font-weight: 700; border-top: 2px solid var(--axis); }
+tr.pct th, tr.pct td { color: var(--ink-2); font-size: 12px; font-style: italic; }
+td.pctcell { color: var(--ink-2); font-size: 12px; }
+td.first-col, th.first-col { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+tr.sec th.first-col { background: var(--surface-2); }
+thead th.first-col { background: var(--surface-2); z-index: 2; }
+.fav { color: var(--good); } .adv { color: var(--bad); }
+.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.legend-note { font-size: 12px; color: var(--ink-2); margin-top: 8px; }
+footer { max-width: 1320px; margin: 0 auto; padding: 0 20px 30px; font-size: 12px; color: var(--ink-2); }
+
+/* ---------- Print ---------- */
+@media print {
+  :root { --page: #fff; --surface: #fff; --surface-2: #f3f3f3; --ink: #000; --ink-2: #444; --line: #ccc; --shadow: none; }
+  header.top .actions, nav.tabs, .section-title .tools, .notice, footer .no-print { display: none !important; }
+  header.top { position: static; }
+  .card, .table-wrap, .kpi { break-inside: avoid; }
+  thead th { position: static; }
+  td.first-col, th.first-col { position: static; }
+  .table-wrap { overflow: visible; }
+  table { font-size: 10px; }
+  th, td { padding: 3px 6px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= LOGIN ======================= -->
+<section id="login">
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <h1>ISP Group P&amp;L</h1>
+    <p>Enter your dashboard PIN to load the latest numbers from Google Sheets.</p>
+    <label for="pin">PIN</label>
+    <input type="password" id="pin" autocomplete="current-password" required>
+    <div class="row"><input type="checkbox" id="remember"><label for="remember" style="font-weight:400;margin:0">Remember on this device</label></div>
+    <button class="btn primary" type="submit" id="loginBtn">Unlock dashboard</button>
+    <div class="err" id="loginErr" role="alert"></div>
+    <p style="margin:14px 0 0;font-size:12px">No data connected yet? <button type="button" class="btn link" id="demoBtn">View with sample data</button></p>
+  </form>
+</section>
+
+<!-- ======================= APP ======================= -->
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand">ISP Group P&amp;L <small id="sourceLabel"></small></div>
+      <div class="filters">
+        <label>Company<select id="fCompany"></select></label>
+        <label>Financial year<select id="fFY"></select></label>
+        <label>Period<select id="fPeriod"></select></label>
+      </div>
+      <div class="actions">
+        <button class="btn" id="refreshBtn" title="Reload from Google Sheets">Refresh</button>
+        <button class="btn" id="themeBtn" title="Switch light / dark">Dark</button>
+        <button class="btn" id="lockBtn" title="Lock and forget PIN">Lock</button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+      <button role="tab" data-tab="pnl" aria-selected="false">P&amp;L Statement</button>
+      <button role="tab" data-tab="bva" aria-selected="false">Budget vs Actual</button>
+      <button role="tab" data-tab="compare" aria-selected="false">Compare Companies</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="warnings" class="notice hidden"></div>
+
+    <!-- Overview -->
+    <section id="tab-overview" class="tab">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid">
+        <div class="card wide">
+          <h3>Monthly revenue, total costs and EBITDA</h3>
+          <p class="desc">Total costs = direct costs + operating expenses (before depreciation, interest and tax).</p>
+          <div class="chart-box tall"><canvas id="cTrend"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>EBITDA margin and net margin by month</h3>
+          <p class="desc">As a % of total revenue.</p>
+          <div class="chart-box"><canvas id="cMargin"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Where the money goes</h3>
+          <p class="desc">Cost heads for the selected period, largest first.</p>
+          <div class="chart-box"><canvas id="cCosts"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Active subscribers (month end)</h3>
+          <p class="desc" id="subsDesc"></p>
+          <div class="chart-box"><canvas id="cSubs"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>New connections vs disconnections</h3>
+          <p class="desc">Monthly gross adds and churn.</p>
+          <div class="chart-box"><canvas id="cAdds"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- P&L statement -->
+    <section id="tab-pnl" class="tab hidden">
+      <div class="section-title">
+        <h2 id="pnlTitle">Profit &amp; Loss statement</h2>
+        <div class="tools">
+          <label class="toggle"><input type="checkbox" id="pnlMonthly" checked> Monthly columns</label>
+          <label class="toggle"><input type="checkbox" id="pnlPct"> % of revenue</label>
+          <button class="btn" id="pnlCsv">Download CSV (Excel)</button>
+          <button class="btn" onclick="window.print()">Print / PDF</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="pnlTable"></table></div>
+    </section>
+
+    <!-- Budget vs actual -->
+    <section id="tab-bva" class="tab hidden">
+      <div class="section-title">
+        <h2 id="bvaTitle">Budget vs Actual</h2>
+        <div class="tools">
+          <button class="btn" id="bvaCsv">Download CSV (Excel)</button>
+          <button class="btn" onclick="window.print()">Print / PDF</button>
+        </div>
+      </div>
+      <p class="muted" id="bvaNote" style="margin-top:-4px"></p>
+      <div class="grid" style="margin-bottom:16px">
+        <div class="card">
+          <h3>Revenue: actual vs budget</h3>
+          <p class="desc">Monthly, selected period.</p>
+          <div class="chart-box"><canvas id="cBvaRev"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>EBITDA: actual vs budget</h3>
+          <p class="desc">Monthly, selected period.</p>
+          <div class="chart-box"><canvas id="cBvaEbitda"></canvas></div>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="bvaTable"></table></div>
+      <p class="legend-note">▲ favourable / ▼ adverse: for revenue, above budget is favourable; for costs, below budget is favourable.</p>
+    </section>
+
+    <!-- Compare -->
+    <section id="tab-compare" class="tab hidden">
+      <div class="section-title">
+        <h2 id="cmpTitle">Company comparison</h2>
+        <div class="tools">
+          <button class="btn" id="cmpCsv">Download CSV (Excel)</button>
+          <button class="btn" onclick="window.print()">Print / PDF</button>
+        </div>
+      </div>
+      <div class="grid" style="margin-bottom:16px">
+        <div class="card">
+          <h3>Revenue and EBITDA by company</h3>
+          <p class="desc">Selected period.</p>
+          <div class="chart-box"><canvas id="cCmpBars"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>EBITDA margin by company</h3>
+          <p class="desc">Selected period, % of revenue.</p>
+          <div class="chart-box"><canvas id="cCmpMargin"></canvas></div>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="cmpTable"></table></div>
+    </section>
+  </main>
+  <footer>
+    <span id="footerInfo"></span>
+    <span class="no-print"> · Amounts in ₹. L = lakh, Cr = crore.</span>
+  </footer>
+</div>
+
+<script>
+/* =====================================================================
+   CONFIGURATION — paste your Apps Script web app URL here (see README)
+   ===================================================================== */
+const CONFIG = {
+  APPS_SCRIPT_URL: '',          // e.g. 'https://script.google.com/macros/s/AKfy.../exec'
+  CONSOLIDATED_LABEL: 'All companies (consolidated)'
+};
+
+/* ---------- Sample data (copied from apps-script/Code.gs at build) ---------- */
+var DEFAULT_HEADS = [
+  ['Broadband Subscriptions', 'Revenue', 'Yes'],
+  ['Installation & Activation', 'Revenue', 'No'],
+  ['Enterprise / Leased Line', 'Revenue', 'No'],
+  ['Other Income', 'Revenue', 'No'],
+  ['Upstream Bandwidth / IP Transit', 'Direct Cost', 'No'],
+  ['Fiber / Last-Mile Rent', 'Direct Cost', 'No'],
+  ['CPE & Equipment (expensed)', 'Direct Cost', 'No'],
+  ['Franchise / LCO Commission', 'Direct Cost', 'No'],
+  ['Salaries & Wages', 'Opex', 'No'],
+  ['Office Rent', 'Opex', 'No'],
+  ['Power & Electricity', 'Opex', 'No'],
+  ['Vehicle & Field Ops', 'Opex', 'No'],
+  ['Marketing & Sales', 'Opex', 'No'],
+  ['DoT Licence Fee', 'Opex', 'No'],
+  ['Admin & Others', 'Opex', 'No'],
+  ['Depreciation & Amortisation', 'Depreciation', 'No'],
+  ['Interest & Finance Cost', 'Interest', 'No'],
+  ['Income Tax', 'Tax', 'No']
+];
+
+function generateSampleData() {
+  var companies = ['Company A', 'Company B', 'Company C'];
+  var profiles = [
+    { subs: 4200, g: 0.018, arpu: 560, ent: 320000, scale: 1.0 },
+    { subs: 2600, g: 0.012, arpu: 520, ent: 150000, scale: 0.65 },
+    { subs: 1300, g: 0.025, arpu: 490, ent: 40000, scale: 0.4 }
+  ];
+  var seed = 42;
+  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  function noise(p) { return 1 + (rnd() * 2 - 1) * p; }
+  function flat() { return 1; }
+
+  var months = [];
+  for (var i = 0; i < 24; i++) {
+    var y = 2025 + Math.floor((3 + i) / 12), mo = ((3 + i) % 12) + 1;
+    months.push(y + '-' + (mo < 10 ? '0' : '') + mo);
+  }
+  var lastActual = '2026-11';
+  var actuals = [], budget = [], subs = [];
+
+  companies.forEach(function (c, ci) {
+    var p = profiles[ci];
+    [false, true].forEach(function (isBudget) {
+      var active = p.subs;
+      var nz = isBudget ? flat : noise;
+      months.forEach(function (m, mi) {
+        if (!isBudget && m > lastActual) return;
+        var g = isBudget ? p.g * 1.15 : p.g * nz(0.6);
+        var churnRate = isBudget ? 0.018 : 0.021 * nz(0.35);
+        var opening = active;
+        var churned = Math.round(opening * churnRate);
+        var added = Math.round(opening * (g + churnRate));
+        active = opening + added - churned;
+
+        var bb = active * p.arpu * nz(0.03) * (1 + mi * 0.002);
+        var inst = added * 720 * nz(0.1);
+        var ent = p.ent * nz(0.05) * (1 + mi * 0.004);
+        var other = 15000 * p.scale * nz(0.4);
+        var rev = bb + inst + ent + other;
+        var lines = [
+          ['Broadband Subscriptions', bb],
+          ['Installation & Activation', inst],
+          ['Enterprise / Leased Line', ent],
+          ['Other Income', other],
+          ['Upstream Bandwidth / IP Transit', bb * 0.17 * nz(0.05) + ent * 0.25],
+          ['Fiber / Last-Mile Rent', 70000 * p.scale * nz(0.03) + active * 12],
+          ['CPE & Equipment (expensed)', added * 950 * nz(0.08)],
+          ['Franchise / LCO Commission', bb * 0.07],
+          ['Salaries & Wages', 420000 * p.scale * nz(0.02) * (mi >= 12 ? 1.08 : 1)],
+          ['Office Rent', 80000 * p.scale],
+          ['Power & Electricity', 60000 * p.scale * nz(0.12)],
+          ['Vehicle & Field Ops', 45000 * p.scale * nz(0.15)],
+          ['Marketing & Sales', 35000 * p.scale * nz(0.3)],
+          ['DoT Licence Fee', 0.08 * (rev - other)],
+          ['Admin & Others', 30000 * p.scale * nz(0.2)],
+          ['Depreciation & Amortisation', 180000 * p.scale],
+          ['Interest & Finance Cost', 55000 * p.scale]
+        ];
+        var costs = 0;
+        lines.forEach(function (l, li) { if (li >= 4) costs += l[1]; });
+        lines.push(['Income Tax', Math.max(0, (rev - costs) * 0.25)]);
+
+        var target = isBudget ? budget : actuals;
+        lines.forEach(function (l) { target.push([m, c, l[0], Math.round(l[1])]); });
+        if (!isBudget) subs.push([m, c, active, added, churned]);
+      });
+    });
+  });
+  return { companies: companies, actuals: actuals, budget: budget, subs: subs };
+}
+
+/* =====================================================================
+   Formatting helpers
+   ===================================================================== */
+const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtFull = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+function inr(n) { return (n < 0 ? '-₹' : '₹') + fmtFull.format(Math.abs(Math.round(n))); }
+function inrShort(n) {
+  const a = Math.abs(n), s = n < 0 ? '-' : '';
+  if (a >= 1e7) return s + '₹' + (a / 1e7).toFixed(2) + ' Cr';
+  if (a >= 1e5) return s + '₹' + (a / 1e5).toFixed(2) + ' L';
+  if (a >= 1e3) return s + '₹' + (a / 1e3).toFixed(1) + 'K';
+  return s + '₹' + Math.round(a);
+}
+function inrTick(n) { return inrShort(n).replace(/\.0+ (L|Cr)$/, ' $1').replace(/(\.\d)0 (L|Cr)$/, '$1 $2'); }
+function pct(n, digits = 1) { return isFinite(n) ? n.toFixed(digits) + '%' : '–'; }
+function numFmt(n) { return fmtFull.format(Math.round(n)); }
+function monthLabel(m) { return MONTH_NAMES[+m.slice(5, 7) - 1] + '-' + m.slice(2, 4); }
+function fyStart(m) { const y = +m.slice(0, 4), mo = +m.slice(5, 7); return mo >= 4 ? y : y - 1; }
+function fyLabel(y) { return 'FY ' + y + '-' + String(y + 1).slice(2); }
+function fyMonths(y) {
+  const out = [];
+  for (let i = 0; i < 12; i++) { const mo = ((3 + i) % 12) + 1, yr = y + (i >= 9 ? 1 : 0); out.push(yr + '-' + String(mo).padStart(2, '0')); }
+  return out;
+}
+function shiftYear(m, d) { return (+m.slice(0, 4) + d) + m.slice(4); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+/* =====================================================================
+   Data model
+   ===================================================================== */
+const SECTIONS = ['Revenue', 'Direct Cost', 'Opex', 'Depreciation', 'Interest', 'Tax'];
+let DATA = null;      // raw payload
+let IDX = null;       // indexes
+let SOURCE = 'demo';
+
+function buildIndex(d) {
+  const heads = d.heads.slice().sort((a, b) => a.order - b.order);
+  const headMap = Object.fromEntries(heads.map(h => [h.head, h]));
+  const warnings = (d.warnings || []).slice();
+  const companySet = new Set(d.companies);
+  const unknownHeads = new Set(), unknownCos = new Set();
+
+  function index(rows) {
+    const map = {}; // company -> month -> head -> amount
+    for (const [m, c, h, amt] of rows) {
+      if (!headMap[h]) { unknownHeads.add(h); continue; }
+      if (!companySet.has(c)) { unknownCos.add(c); continue; }
+      ((map[c] ||= {})[m] ||= {});
+      map[c][m][h] = (map[c][m][h] || 0) + amt;
+    }
+    return map;
+  }
+  const actual = index(d.actuals), budget = index(d.budget);
+  const subs = {}; // company -> month -> {active,new,churned}
+  for (const [m, c, a, n, ch] of d.subs) {
+    if (!companySet.has(c)) { unknownCos.add(c); continue; }
+    const r = ((subs[c] ||= {})[m] ||= { active: 0, added: 0, churned: 0 });
+    r.active += a; r.added += n; r.churned += ch;
+  }
+  if (unknownHeads.size) warnings.push('Rows skipped — head not found in the Heads tab: ' + [...unknownHeads].join(', '));
+  if (unknownCos.size) warnings.push('Rows skipped — company not listed (or marked inactive) in the Companies tab: ' + [...unknownCos].join(', '));
+
+  const actualMonths = new Set();
+  for (const c in actual) for (const m in actual[c]) actualMonths.add(m);
+  const budgetMonths = new Set();
+  for (const c in budget) for (const m in budget[c]) budgetMonths.add(m);
+  const allMonths = [...new Set([...actualMonths, ...budgetMonths])].sort();
+  const fys = [...new Set(allMonths.map(fyStart))].sort((a, b) => b - a);
+  return { heads, headMap, actual, budget, subs, companies: d.companies, warnings, actualMonths, fys,
+           lastActual: [...actualMonths].sort().pop() || null };
+}
+
+/** Sum a source over months & companies → per-head totals and P&L subtotals. */
+function pnl(src, months, companies) {
+  const byHead = {};
+  for (const h of IDX.heads) byHead[h.head] = 0;
+  let arpuRev = 0;
+  for (const c of companies) {
+    const cm = src[c]; if (!cm) continue;
+    for (const m of months) {
+      const row = cm[m]; if (!row) continue;
+      for (const h in row) { byHead[h] += row[h]; if (IDX.headMap[h].arpu) arpuRev += row[h]; }
+    }
+  }
+  const sec = Object.fromEntries(SECTIONS.map(s => [s, 0]));
+  for (const h of IDX.heads) if (sec[h.section] !== undefined) sec[h.section] += byHead[h.head];
+  const revenue = sec['Revenue'];
+  const gp = revenue - sec['Direct Cost'];
+  const ebitda = gp - sec['Opex'];
+  const ebit = ebitda - sec['Depreciation'];
+  const pbt = ebit - sec['Interest'];
+  const pat = pbt - sec['Tax'];
+  return { byHead, sec, revenue, direct: sec['Direct Cost'], opex: sec['Opex'], gp, ebitda, ebit, pbt, pat,
+           cost: sec['Direct Cost'] + sec['Opex'], arpuRev };
+}
+
+function hasData(src, months, companies) {
+  return companies.some(c => src[c] && months.some(m => src[c][m]));
+}
+
+/** Subscriber stats for a set of months & companies. */
+function subStats(months, companies) {
+  let closing = 0, added = 0, churned = 0, activeSum = 0, openingSum = 0, monthsWith = 0;
+  const last = months[months.length - 1];
+  for (const m of months) {
+    let mAct = 0, any = false;
+    for (const c of companies) {
+      const r = IDX.subs[c]?.[m]; if (!r) continue;
+      any = true; mAct += r.active; added += r.added; churned += r.churned;
+      openingSum += r.active - r.added + r.churned;
+    }
+    if (any) { activeSum += mAct; monthsWith++; }
+  }
+  // closing = latest month in range that has data
+  for (let i = months.length - 1; i >= 0; i--) {
+    let tot = 0, any = false;
+    for (const c of companies) { const r = IDX.subs[c]?.[months[i]]; if (r) { tot += r.active; any = true; } }
+    if (any) { closing = tot; break; }
+  }
+  return { closing, added, churned, activeSum, monthsWith, churnPct: openingSum ? churned / openingSum * 100 : NaN, hasData: monthsWith > 0 };
+}
+
+/* =====================================================================
+   Filters
+   ===================================================================== */
+const state = { company: '__all', fy: null, period: 'ytd', tab: 'overview' };
+
+function selCompanies() { return state.company === '__all' ? IDX.companies : [state.company]; }
+function companyLabel() { return state.company === '__all' ? CONFIG.CONSOLIDATED_LABEL : state.company; }
+
+function periodMonths() {
+  const all = fyMonths(state.fy);
+  const p = state.period;
+  if (p === 'full') return all;
+  if (p === 'ytd') {
+    const withData = all.filter(m => IDX.actualMonths.has(m));
+    if (!withData.length) return all;
+    return all.slice(0, all.indexOf(withData[withData.length - 1]) + 1);
+  }
+  if (p.startsWith('q')) { const q = +p[1]; return all.slice((q - 1) * 3, q * 3); }
+  return [p]; // single month
+}
+function periodLabel() {
+  const ms = periodMonths();
+  const span = ms.length === 1 ? monthLabel(ms[0]) : monthLabel(ms[0]) + ' to ' + monthLabel(ms[ms.length - 1]);
+  const p = state.period;
+  const name = p === 'full' ? 'Full year' : p === 'ytd' ? 'Year to date' : p.startsWith('q') ? 'Q' + p[1] : '';
+  return fyLabel(state.fy) + (name ? ' · ' + name : '') + ' (' + span + ')';
+}
+
+function fillFilters() {
+  const fc = document.getElementById('fCompany');
+  fc.innerHTML = `<option value="__all">${esc(CONFIG.CONSOLIDATED_LABEL)}</option>` +
+    IDX.companies.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  if (state.company !== '__all' && !IDX.companies.includes(state.company)) state.company = '__all';
+  fc.value = state.company;
+
+  const ff = document.getElementById('fFY');
+  ff.innerHTML = IDX.fys.map(y => `<option value="${y}">${fyLabel(y)}</option>`).join('');
+  if (!IDX.fys.includes(state.fy)) state.fy = IDX.lastActual ? fyStart(IDX.lastActual) : IDX.fys[0];
+  ff.value = state.fy;
+  fillPeriods();
+}
+function fillPeriods() {
+  const fp = document.getElementById('fPeriod');
+  const ms = fyMonths(state.fy);
+  fp.innerHTML = [
+    ['ytd', 'Year to date'], ['full', 'Full year'],
+    ['q1', 'Q1 (Apr–Jun)'], ['q2', 'Q2 (Jul–Sep)'], ['q3', 'Q3 (Oct–Dec)'], ['q4', 'Q4 (Jan–Mar)'],
+    ...ms.map(m => [m, monthLabel(m)])
+  ].map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  if (![...fp.options].some(o => o.value === state.period)) state.period = 'ytd';
+  fp.value = state.period;
+}
+
+/* =====================================================================
+   Charts
+   ===================================================================== */
+const charts = {};
+function series(i) { return css('--s' + i); }
+function chartDefaults() {
+  Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = css('--ink-2');
+  Chart.defaults.borderColor = css('--line');
+  Chart.defaults.plugins.legend.labels.usePointStyle = true;
+  Chart.defaults.plugins.legend.labels.boxWidth = 8;
+  Chart.defaults.plugins.legend.labels.boxHeight = 8;
+  Chart.defaults.plugins.legend.labels.sort = (a, b) => a.datasetIndex - b.datasetIndex;
+  Chart.defaults.plugins.tooltip.backgroundColor = css('--surface');
+  Chart.defaults.plugins.tooltip.titleColor = css('--ink');
+  Chart.defaults.plugins.tooltip.bodyColor = css('--ink');
+  Chart.defaults.plugins.tooltip.borderColor = css('--axis');
+  Chart.defaults.plugins.tooltip.borderWidth = 1;
+  Chart.defaults.plugins.tooltip.padding = 10;
+  Chart.defaults.plugins.tooltip.boxPadding = 4;
+  Chart.defaults.plugins.tooltip.usePointStyle = true;
+  Chart.defaults.maintainAspectRatio = false;
+}
+function draw(id, config) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), config);
+}
+function moneyAxis(extra = {}) {
+  return { grid: { color: css('--line') }, border: { display: false }, ticks: { callback: v => inrTick(v), maxRotation: 0, autoSkipPadding: 12 }, ...extra };
+}
+function pctAxis() { return { grid: { color: css('--line') }, border: { display: false }, ticks: { callback: v => v + '%', maxRotation: 0 } }; }
+const catAxis = () => ({ grid: { display: false }, border: { color: css('--axis') } });
+const barStyle = { borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'start', maxBarThickness: 28, borderWidth: 0 };
+const lineStyle = { borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.25 };
+const hoverIndex = { mode: 'index', intersect: false };
+const moneyTip = { callbacks: { label: c => ' ' + c.dataset.label + ': ' + inr(c.parsed.y ?? c.parsed.x) } };
+
+/* =====================================================================
+   Renderers
+   ===================================================================== */
+function renderAll() {
+  renderWarnings();
+  const cos = selCompanies(), months = periodMonths();
+  document.getElementById('footerInfo').textContent =
+    (SOURCE === 'demo' ? 'Showing SAMPLE data. ' : `Source: ${DATA.sheetName || 'Google Sheet'}. Loaded ${new Date(DATA.updated).toLocaleString('en-IN')}. `) +
+    (IDX.lastActual ? 'Latest month with actuals: ' + monthLabel(IDX.lastActual) + '.' : '');
+  document.getElementById('sourceLabel').textContent = companyLabel() + ' · ' + periodLabel();
+  if (state.tab === 'overview') renderOverview(cos, months);
+  if (state.tab === 'pnl') renderPnl(cos, months);
+  if (state.tab === 'bva') renderBva(cos, months);
+  if (state.tab === 'compare') renderCompare(months);
+}
+
+function renderWarnings() {
+  const w = document.getElementById('warnings');
+  const list = IDX.warnings.slice();
+  if (SOURCE === 'demo') list.unshift('You are viewing generated SAMPLE data for Company A/B/C. Connect your Google Sheet (see README) to see real numbers.');
+  if (!list.length) { w.classList.add('hidden'); return; }
+  w.classList.remove('hidden');
+  w.innerHTML = '<strong>Check your data</strong><ul>' + list.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+}
+
+function kpiTile(label, value, sub, delta) {
+  let d = '';
+  if (delta && isFinite(delta.v)) {
+    const up = delta.v >= 0, good = delta.higherIsBetter ? up : !up;
+    d = ` <span class="delta ${good ? 'up' : 'down'}">${up ? '▲' : '▼'} ${delta.text}</span>`;
+  }
+  return `<div class="kpi"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub || ''}${d}</div></div>`;
+}
+
+function renderOverview(cos, months) {
+  const cur = pnl(IDX.actual, months, cos);
+  const pyMonths = months.map(m => shiftYear(m, -1));
+  const hasPy = hasData(IDX.actual, pyMonths, cos);
+  const py = hasPy ? pnl(IDX.actual, pyMonths, cos) : null;
+  const ss = subStats(months, cos);
+  const pySs = hasPy ? subStats(pyMonths, cos) : null;
+  const growth = (a, b) => b ? (a - b) / Math.abs(b) * 100 : NaN;
+  const ebitdaM = cur.revenue ? cur.ebitda / cur.revenue * 100 : NaN;
+  const patM = cur.revenue ? cur.pat / cur.revenue * 100 : NaN;
+  const arpu = ss.activeSum ? cur.arpuRev / ss.activeSum : NaN;
+  const pyArpu = pySs && pySs.activeSum ? py.arpuRev / pySs.activeSum : NaN;
+  const vs = ' vs last year';
+
+  document.getElementById('kpis').innerHTML = [
+    kpiTile('Revenue', inrShort(cur.revenue), hasPy ? '' : 'No prior-year data',
+      hasPy && { v: growth(cur.revenue, py.revenue), text: pct(Math.abs(growth(cur.revenue, py.revenue))) + vs, higherIsBetter: true }),
+    kpiTile('Gross profit', inrShort(cur.gp), 'Margin ' + pct(cur.revenue ? cur.gp / cur.revenue * 100 : NaN)),
+    kpiTile('EBITDA', inrShort(cur.ebitda), 'Margin ' + pct(ebitdaM),
+      hasPy && { v: growth(cur.ebitda, py.ebitda), text: pct(Math.abs(growth(cur.ebitda, py.ebitda))) + vs, higherIsBetter: true }),
+    kpiTile('Net profit (PAT)', inrShort(cur.pat), 'Margin ' + pct(patM),
+      hasPy && { v: growth(cur.pat, py.pat), text: pct(Math.abs(growth(cur.pat, py.pat))) + vs, higherIsBetter: true }),
+    kpiTile('Active subscribers', ss.hasData ? numFmt(ss.closing) : '–', ss.hasData ? `+${numFmt(ss.added)} new · −${numFmt(ss.churned)} churned` : 'No subscriber data'),
+    kpiTile('ARPU / month', isFinite(arpu) ? inr(arpu) : '–',
+      isFinite(arpu) ? 'Churn ' + pct(ss.churnPct, 2) + '/month · cost/sub ' + inr(cur.cost / ss.activeSum) : '',
+      isFinite(pyArpu) && { v: growth(arpu, pyArpu), text: pct(Math.abs(growth(arpu, pyArpu))) + vs, higherIsBetter: true })
+  ].join('');
+
+  // Trend chart (monthly)
+  const labels = months.map(monthLabel);
+  const per = months.map(m => pnl(IDX.actual, [m], cos));
+  const has = months.map(m => hasData(IDX.actual, [m], cos));
+  const val = (arr, f) => arr.map((p, i) => has[i] ? f(p) : null);
+  draw('cTrend', {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: 'Revenue', data: val(per, p => p.revenue), backgroundColor: series(1), ...barStyle, order: 2 },
+      { label: 'Total costs', data: val(per, p => p.cost), backgroundColor: series(2), ...barStyle, order: 2 },
+      { type: 'line', label: 'EBITDA', data: val(per, p => p.ebitda), borderColor: series(3), backgroundColor: series(3), ...lineStyle, pointRadius: 3, order: 1 }
+    ] },
+    options: { interaction: hoverIndex, scales: { x: catAxis(), y: moneyAxis({ beginAtZero: true }) },
+      plugins: { tooltip: moneyTip, legend: { position: 'top', align: 'end' } }, datasets: { bar: { categoryPercentage: .7, barPercentage: .9 } } }
+  });
+
+  draw('cMargin', {
+    type: 'line',
+    data: { labels, datasets: [
+      { label: 'EBITDA margin', data: val(per, p => p.revenue ? +(p.ebitda / p.revenue * 100).toFixed(1) : null), borderColor: series(1), backgroundColor: series(1), ...lineStyle },
+      { label: 'Net margin', data: val(per, p => p.revenue ? +(p.pat / p.revenue * 100).toFixed(1) : null), borderColor: series(2), backgroundColor: series(2), ...lineStyle }
+    ] },
+    options: { interaction: hoverIndex, scales: { x: catAxis(), y: pctAxis() },
+      plugins: { legend: { position: 'top', align: 'end' }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + c.parsed.y + '%' } } } }
+  });
+
+  const costHeads = IDX.heads.filter(h => ['Direct Cost', 'Opex'].includes(h.section))
+    .map(h => ({ h: h.head, v: cur.byHead[h.head] })).filter(x => x.v).sort((a, b) => b.v - a.v);
+  draw('cCosts', {
+    type: 'bar',
+    data: { labels: costHeads.map(x => x.h), datasets: [{ label: 'Cost', data: costHeads.map(x => x.v), backgroundColor: series(1),
+      borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: 'start', maxBarThickness: 16 }] },
+    options: { indexAxis: 'y', scales: { x: moneyAxis({ beginAtZero: true }), y: { grid: { display: false }, border: { color: css('--axis') } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + inr(c.parsed.x) + ' (' + pct(c.parsed.x / cur.cost * 100) + ' of costs)' } } } }
+  });
+
+  const subPer = months.map(m => subStats([m], cos));
+  document.getElementById('subsDesc').textContent = ss.hasData ? 'Closing base at month end.' : 'No subscriber rows for this period.';
+  draw('cSubs', {
+    type: 'line',
+    data: { labels, datasets: [{ label: 'Active subscribers', data: subPer.map(s => s.hasData ? s.closing : null), borderColor: series(1), backgroundColor: series(1), ...lineStyle, pointRadius: 3 }] },
+    options: { interaction: hoverIndex, scales: { x: catAxis(), y: { grid: { color: css('--line') }, border: { display: false }, ticks: { callback: v => numFmt(v) } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' Active: ' + numFmt(c.parsed.y) } } } }
+  });
+  draw('cAdds', {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: 'New connections', data: subPer.map(s => s.hasData ? s.added : null), backgroundColor: series(1), ...barStyle },
+      { label: 'Disconnections', data: subPer.map(s => s.hasData ? s.churned : null), backgroundColor: series(2), ...barStyle }
+    ] },
+    options: { interaction: hoverIndex, scales: { x: catAxis(), y: { beginAtZero: true, grid: { color: css('--line') }, border: { display: false } } },
+      plugins: { legend: { position: 'top', align: 'end' } }, datasets: { bar: { categoryPercentage: .7, barPercentage: .9 } } }
+  });
+}
+
+/* ---------- P&L statement ---------- */
+function pnlRows(p) {
+  // returns [{type, label, value}] in statement order
+  const rows = [];
+  const line = (h) => rows.push({ type: 'line', label: h.head, v: p.byHead[h.head] });
+  const headsOf = s => IDX.heads.filter(h => h.section === s);
+  const block = (sec, title, totalLabel, totalVal) => {
+    const hs = headsOf(sec);
+    if (!hs.length) return;
+    rows.push({ type: 'sec', label: title });
+    hs.forEach(line);
+    rows.push({ type: 'sub', label: totalLabel, v: totalVal });
+  };
+  block('Revenue', 'Revenue', 'Total revenue', p.revenue);
+  block('Direct Cost', 'Direct costs', 'Total direct costs', p.direct);
+  rows.push({ type: 'total', label: 'Gross profit', v: p.gp });
+  rows.push({ type: 'pct', label: 'Gross margin %', v: p.revenue ? p.gp / p.revenue * 100 : NaN });
+  block('Opex', 'Operating expenses', 'Total operating expenses', p.opex);
+  rows.push({ type: 'total', label: 'EBITDA', v: p.ebitda });
+  rows.push({ type: 'pct', label: 'EBITDA margin %', v: p.revenue ? p.ebitda / p.revenue * 100 : NaN });
+  headsOf('Depreciation').forEach(line);
+  rows.push({ type: 'total', label: 'EBIT (operating profit)', v: p.ebit });
+  headsOf('Interest').forEach(line);
+  rows.push({ type: 'total', label: 'Profit before tax', v: p.pbt });
+  headsOf('Tax').forEach(line);
+  rows.push({ type: 'total', label: 'Net profit (PAT)', v: p.pat });
+  rows.push({ type: 'pct', label: 'Net margin %', v: p.revenue ? p.pat / p.revenue * 100 : NaN });
+  return rows;
+}
+
+let lastPnlCsv = [], lastBvaCsv = [], lastCmpCsv = [];
+
+function renderPnl(cos, months) {
+  const monthly = document.getElementById('pnlMonthly').checked;
+  const showPct = document.getElementById('pnlPct').checked;
+  const cols = monthly ? months.filter(m => hasData(IDX.actual, [m], cos)) : [];
+  const total = pnl(IDX.actual, months, cos);
+  const perCol = cols.map(m => pnl(IDX.actual, [m], cos));
+  const totalRows = pnlRows(total);
+  const colRows = perCol.map(pnlRows);
+  document.getElementById('pnlTitle').textContent = 'Profit & Loss — ' + companyLabel() + ' — ' + periodLabel();
+
+  let html = '<thead><tr><th class="first-col">Particulars</th>' +
+    cols.map(m => `<th class="n">${monthLabel(m)}</th>`).join('') +
+    '<th class="n">Total</th>' + (showPct ? '<th class="n">% of rev.</th>' : '') + '</tr></thead><tbody>';
+  const csv = [['Particulars', ...cols.map(monthLabel), 'Total', ...(showPct ? ['% of revenue'] : [])]];
+  const span = cols.length + 2 + (showPct ? 1 : 0);
+
+  totalRows.forEach((r, i) => {
+    if (r.type === 'sec') { html += `<tr class="sec"><th class="first-col" colspan="${span}">${esc(r.label)}</th></tr>`; csv.push([r.label.toUpperCase()]); return; }
+    const isPct = r.type === 'pct';
+    const vals = [...colRows.map(cr => cr[i].v), r.v];
+    const cell = v => isPct ? `<td class="n">${pct(v)}</td>` : `<td class="n${v < 0 ? ' neg' : ''}">${fmtFull.format(Math.round(v))}</td>`;
+    html += `<tr class="${r.type}"><th class="first-col">${esc(r.label)}</th>` + vals.map(cell).join('') +
+      (showPct ? `<td class="n pctcell">${isPct ? '' : pct(total.revenue ? r.v / total.revenue * 100 : NaN)}</td>` : '') + '</tr>';
+    csv.push([r.label, ...vals.map(v => isPct ? (isFinite(v) ? v.toFixed(1) : '') : Math.round(v)),
+      ...(showPct ? [isPct ? '' : (total.revenue ? (r.v / total.revenue * 100).toFixed(1) : '')] : [])]);
+  });
+
+  // Subscriber KPIs under the statement
+  const ss = subStats(months, cos);
+  if (ss.hasData) {
+    html += `<tr class="sec"><th class="first-col" colspan="${span}">Subscriber KPIs</th></tr>`;
+    csv.push(['SUBSCRIBER KPIs']);
+    const perSs = cols.map(m => subStats([m], cos));
+    const kp = [
+      ['Active subscribers (closing)', s => s.closing, numFmt],
+      ['New connections', s => s.added, numFmt],
+      ['Disconnections', s => s.churned, numFmt],
+      ['Churn % per month', s => s.churnPct, v => pct(v, 2)],
+    ];
+    for (const [label, f, fm] of kp) {
+      const vals = [...perSs.map(f), f(ss)];
+      html += `<tr class="line"><th class="first-col">${label}</th>` + vals.map(v => `<td class="n">${isFinite(v) ? fm(v) : '–'}</td>`).join('') + (showPct ? '<td></td>' : '') + '</tr>';
+      csv.push([label, ...vals.map(v => isFinite(v) ? (label.includes('%') ? v.toFixed(2) : Math.round(v)) : '')]);
+    }
+    const arpuVals = [...cols.map((m, i) => perSs[i].activeSum ? perCol[i].arpuRev / perSs[i].activeSum : NaN), ss.activeSum ? total.arpuRev / ss.activeSum : NaN];
+    html += '<tr class="line"><th class="first-col">ARPU per month</th>' + arpuVals.map(v => `<td class="n">${isFinite(v) ? inr(v) : '–'}</td>`).join('') + (showPct ? '<td></td>' : '') + '</tr>';
+    csv.push(['ARPU per month', ...arpuVals.map(v => isFinite(v) ? Math.round(v) : '')]);
+  }
+  html += '</tbody>';
+  if (!hasData(IDX.actual, months, cos)) html = '<tbody><tr><td style="padding:24px">No actuals for this company and period.</td></tr></tbody>';
+  document.getElementById('pnlTable').innerHTML = html;
+  lastPnlCsv = csv;
+}
+
+/* ---------- Budget vs actual ---------- */
+function renderBva(cos, months) {
+  const mWith = months.filter(m => hasData(IDX.actual, [m], cos));
+  const usable = mWith.length ? mWith : [];
+  document.getElementById('bvaTitle').textContent = 'Budget vs Actual — ' + companyLabel() + ' — ' + periodLabel();
+  const note = document.getElementById('bvaNote');
+  if (!hasData(IDX.budget, months, cos)) {
+    note.textContent = 'No budget rows found for this company and period. Add them in the Budget tab of the sheet (same layout as Actuals).';
+  } else if (usable.length < months.length) {
+    note.textContent = 'Budget is compared only for months that have actuals (' + (usable.length ? monthLabel(usable[0]) + ' to ' + monthLabel(usable[usable.length - 1]) : 'none') + '), so a part-year is not compared with a full-year budget.';
+  } else note.textContent = '';
+
+  const a = pnl(IDX.actual, usable, cos), b = pnl(IDX.budget, usable, cos);
+  const ar = pnlRows(a), br = pnlRows(b);
+  const revenueLike = new Set(['Total revenue', 'Gross profit', 'EBITDA', 'EBIT (operating profit)', 'Profit before tax', 'Net profit (PAT)',
+    ...IDX.heads.filter(h => h.section === 'Revenue').map(h => h.head)]);
+
+  let html = '<thead><tr><th class="first-col">Particulars</th><th class="n">Actual</th><th class="n">Budget</th><th class="n">Variance</th><th class="n">Var %</th><th>Status</th></tr></thead><tbody>';
+  const csv = [['Particulars', 'Actual', 'Budget', 'Variance', 'Variance %', 'Status']];
+  ar.forEach((r, i) => {
+    if (r.type === 'sec') { html += `<tr class="sec"><th class="first-col" colspan="6">${esc(r.label)}</th></tr>`; csv.push([r.label.toUpperCase()]); return; }
+    const bv = br[i].v;
+    if (r.type === 'pct') {
+      const diff = r.v - bv;
+      html += `<tr class="pct"><th class="first-col">${esc(r.label)}</th><td class="n">${pct(r.v)}</td><td class="n">${pct(bv)}</td><td class="n">${isFinite(diff) ? (diff >= 0 ? '+' : '') + diff.toFixed(1) + ' pts' : '–'}</td><td></td><td></td></tr>`;
+      csv.push([r.label, r.v.toFixed?.(1), bv.toFixed?.(1), isFinite(diff) ? diff.toFixed(1) : '']);
+      return;
+    }
+    const varAbs = r.v - bv;
+    const varPct = bv ? varAbs / Math.abs(bv) * 100 : NaN;
+    const higherBetter = revenueLike.has(r.label);
+    const fav = Math.abs(varAbs) < 0.5 ? null : (higherBetter ? varAbs > 0 : varAbs < 0);
+    const status = fav === null ? '<span class="muted">On budget</span>' : fav ? '<span class="fav">▲ Favourable</span>' : '<span class="adv">▼ Adverse</span>';
+    html += `<tr class="${r.type}"><th class="first-col">${esc(r.label)}</th><td class="n">${fmtFull.format(Math.round(r.v))}</td><td class="n">${fmtFull.format(Math.round(bv))}</td>` +
+      `<td class="n ${fav === null ? '' : fav ? 'fav' : 'adv'}">${varAbs >= 0 ? '+' : ''}${fmtFull.format(Math.round(varAbs))}</td><td class="n ${fav === null ? '' : fav ? 'fav' : 'adv'}">${isFinite(varPct) ? (varPct >= 0 ? '+' : '') + varPct.toFixed(1) + '%' : '–'}</td><td>${status}</td></tr>`;
+    csv.push([r.label, Math.round(r.v), Math.round(bv), Math.round(varAbs), isFinite(varPct) ? varPct.toFixed(1) : '', fav === null ? 'On budget' : fav ? 'Favourable' : 'Adverse']);
+  });
+  html += '</tbody>';
+  document.getElementById('bvaTable').innerHTML = html;
+  lastBvaCsv = csv;
+
+  const labels = months.map(monthLabel);
+  const per = f => src => months.map(m => (src === IDX.actual && !IDX.actualMonths.has(m)) || !hasData(src, [m], cos) ? null : f(pnl(src, [m], cos)));
+  const rev = per(p => p.revenue), ebd = per(p => p.ebitda);
+  const pair = (id, fn) => draw(id, {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: 'Actual', data: fn(IDX.actual), backgroundColor: series(1), ...barStyle },
+      { label: 'Budget', data: fn(IDX.budget), backgroundColor: series(3), ...barStyle }
+    ] },
+    options: { interaction: hoverIndex, scales: { x: catAxis(), y: moneyAxis({ beginAtZero: true }) },
+      plugins: { tooltip: moneyTip, legend: { position: 'top', align: 'end' } }, datasets: { bar: { categoryPercentage: .7, barPercentage: .9 } } }
+  });
+  pair('cBvaRev', rev);
+  pair('cBvaEbitda', ebd);
+}
+
+/* ---------- Compare companies ---------- */
+function renderCompare(months) {
+  document.getElementById('cmpTitle').textContent = 'Company comparison — ' + periodLabel();
+  const rows = IDX.companies.map(c => {
+    const p = pnl(IDX.actual, months, [c]), s = subStats(months, [c]);
+    return { c, p, s };
+  });
+  const tp = pnl(IDX.actual, months, IDX.companies), ts = subStats(months, IDX.companies);
+  const metric = (p, s) => ({
+    rev: p.revenue, gpm: p.revenue ? p.gp / p.revenue * 100 : NaN, ebitda: p.ebitda,
+    ebm: p.revenue ? p.ebitda / p.revenue * 100 : NaN, pat: p.pat, patm: p.revenue ? p.pat / p.revenue * 100 : NaN,
+    subs: s.hasData ? s.closing : NaN, arpu: s.activeSum ? p.arpuRev / s.activeSum : NaN,
+    churn: s.churnPct, cps: s.activeSum ? p.cost / s.activeSum : NaN,
+    share: tp.revenue ? p.revenue / tp.revenue * 100 : NaN
+  });
+  const cols = [
+    ['Revenue', 'rev', inr], ['Share of group revenue', 'share', v => pct(v)], ['Gross margin', 'gpm', v => pct(v)],
+    ['EBITDA', 'ebitda', inr], ['EBITDA margin', 'ebm', v => pct(v)], ['Net profit', 'pat', inr], ['Net margin', 'patm', v => pct(v)],
+    ['Active subs', 'subs', numFmt], ['ARPU / month', 'arpu', inr], ['Churn / month', 'churn', v => pct(v, 2)], ['Cost per sub / month', 'cps', inr]
+  ];
+  const sorted = rows.slice().sort((a, b) => b.p.revenue - a.p.revenue);
+  let html = '<thead><tr><th class="first-col">Company</th>' + cols.map(c => `<th class="n">${c[0]}</th>`).join('') + '</tr></thead><tbody>';
+  const csv = [['Company', ...cols.map(c => c[0])]];
+  const line = (name, m, cls = '') => {
+    html += `<tr class="${cls}"><th class="first-col">${esc(name)}</th>` + cols.map(([, k, f]) => `<td class="n${m[k] < 0 ? ' neg' : ''}">${isFinite(m[k]) ? f(m[k]) : '–'}</td>`).join('') + '</tr>';
+    csv.push([name, ...cols.map(([, k]) => isFinite(m[k]) ? (Math.abs(m[k]) < 1000 ? +m[k].toFixed(2) : Math.round(m[k])) : '')]);
+  };
+  sorted.forEach(r => line(r.c, metric(r.p, r.s)));
+  line('Group total', metric(tp, ts), 'total');
+  html += '</tbody>';
+  document.getElementById('cmpTable').innerHTML = html;
+  lastCmpCsv = csv;
+
+  // colour follows the company (fixed order from Companies tab), never its rank
+  const labels = IDX.companies;
+  draw('cCmpBars', {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: 'Revenue', data: rows.map(r => r.p.revenue), backgroundColor: series(1), ...barStyle },
+      { label: 'EBITDA', data: rows.map(r => r.p.ebitda), backgroundColor: series(3), ...barStyle }
+    ] },
+    options: { interaction: hoverIndex, scales: { x: catAxis(), y: moneyAxis({ beginAtZero: true }) },
+      plugins: { tooltip: moneyTip, legend: { position: 'top', align: 'end' } }, datasets: { bar: { categoryPercentage: .6, barPercentage: .9 } } }
+  });
+  draw('cCmpMargin', {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'EBITDA margin', data: rows.map(r => r.p.revenue ? +(r.p.ebitda / r.p.revenue * 100).toFixed(1) : null),
+      backgroundColor: series(1), borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: 'start', maxBarThickness: 22 }] },
+    options: { indexAxis: 'y', scales: { x: { ...pctAxis(), beginAtZero: true }, y: { grid: { display: false }, border: { color: css('--axis') } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' EBITDA margin: ' + c.parsed.x + '%' } } } }
+  });
+}
+
+/* =====================================================================
+   CSV export
+   ===================================================================== */
+function downloadCsv(rows, name) {
+  const text = rows.map(r => r.map(v => {
+    const s = v === undefined || v === null ? '' : String(v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(',')).join('\r\n');
+  const blob = new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (name + ' ' + companyLabel() + ' ' + fyLabel(state.fy)).replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_') + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* =====================================================================
+   Loading & auth
+   ===================================================================== */
+const PIN_KEY = 'ispPnlPin';
+async function fetchData(pin) {
+  const res = await fetch(CONFIG.APPS_SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids CORS pre-flight with Apps Script
+    body: JSON.stringify({ pin })
+  });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.message || j.error || 'Request failed');
+  return j.data;
+}
+
+function start(data, source) {
+  DATA = data; SOURCE = source;
+  IDX = buildIndex(data);
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  fillFilters();
+  renderAll();
+}
+
+function demoData() {
+  const d = generateSampleData();
+  return { ...d, heads: DEFAULT_HEADS.map((h, i) => ({ head: h[0], section: h[1], arpu: h[2] === 'Yes', order: i })),
+           warnings: [], updated: new Date().toISOString(), sheetName: 'Sample data' };
+}
+
+async function unlock(pin, remember) {
+  const btn = document.getElementById('loginBtn'), err = document.getElementById('loginErr');
+  err.textContent = '';
+  if (!CONFIG.APPS_SCRIPT_URL) { err.textContent = 'No Google Sheet connected yet: set APPS_SCRIPT_URL in index.html (see README), or view sample data.'; return; }
+  btn.disabled = true; btn.textContent = 'Loading…';
+  try {
+    const data = await fetchData(pin);
+    (remember ? localStorage : sessionStorage).setItem(PIN_KEY, pin);
+    start(data, 'sheet');
+  } catch (e) {
+    localStorage.removeItem(PIN_KEY); sessionStorage.removeItem(PIN_KEY);
+    err.textContent = e.message === 'Failed to fetch' ? 'Could not reach Google Apps Script. Check the URL and that the web app is deployed with access "Anyone".' : e.message;
+  } finally { btn.disabled = false; btn.textContent = 'Unlock dashboard'; }
+}
+
+/* =====================================================================
+   Wiring
+   ===================================================================== */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem('ispPnlTheme', t);
+  document.getElementById('themeBtn').textContent = t === 'dark' ? 'Light' : 'Dark';
+  chartDefaults();
+  if (IDX) renderAll();
+}
+
+document.getElementById('loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  unlock(document.getElementById('pin').value.trim(), document.getElementById('remember').checked);
+});
+document.getElementById('demoBtn').addEventListener('click', () => start(demoData(), 'demo'));
+document.getElementById('fCompany').addEventListener('change', e => { state.company = e.target.value; renderAll(); });
+document.getElementById('fFY').addEventListener('change', e => { state.fy = +e.target.value; fillPeriods(); renderAll(); });
+document.getElementById('fPeriod').addEventListener('change', e => { state.period = e.target.value; renderAll(); });
+document.getElementById('pnlMonthly').addEventListener('change', renderAll);
+document.getElementById('pnlPct').addEventListener('change', renderAll);
+document.getElementById('pnlCsv').addEventListener('click', () => downloadCsv(lastPnlCsv, 'PnL'));
+document.getElementById('bvaCsv').addEventListener('click', () => downloadCsv(lastBvaCsv, 'Budget_vs_Actual'));
+document.getElementById('cmpCsv').addEventListener('click', () => downloadCsv(lastCmpCsv, 'Company_Comparison'));
+document.getElementById('themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+document.getElementById('lockBtn').addEventListener('click', () => {
+  localStorage.removeItem(PIN_KEY); sessionStorage.removeItem(PIN_KEY);
+  location.href = location.pathname;
+});
+document.getElementById('refreshBtn').addEventListener('click', async () => {
+  if (SOURCE === 'demo') { start(demoData(), 'demo'); return; }
+  const pin = localStorage.getItem(PIN_KEY) || sessionStorage.getItem(PIN_KEY);
+  if (!pin) { location.reload(); return; }
+  const b = document.getElementById('refreshBtn'); b.textContent = 'Loading…'; b.disabled = true;
+  try { start(await fetchData(pin), 'sheet'); } catch (e) { alert(e.message); } finally { b.textContent = 'Refresh'; b.disabled = false; }
+});
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => {
+  state.tab = b.dataset.tab;
+  document.querySelectorAll('nav.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + state.tab));
+  renderAll();
+}));
+
+(function init() {
+  setTheme(localStorage.getItem('ispPnlTheme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  if (new URLSearchParams(location.search).has('demo')) { start(demoData(), 'demo'); return; }
+  const saved = localStorage.getItem(PIN_KEY) || sessionStorage.getItem(PIN_KEY);
+  if (saved && CONFIG.APPS_SCRIPT_URL) unlock(saved, !!localStorage.getItem(PIN_KEY));
+})();
+</script>
+</body>
+</html>
