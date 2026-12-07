@@ -138,10 +138,61 @@ thead th.first-col { background: var(--surface-2); z-index: 2; }
 .legend-note { font-size: 12px; color: var(--ink-2); margin-top: 8px; }
 footer { max-width: 1320px; margin: 0 auto; padding: 0 20px 30px; font-size: 12px; color: var(--ink-2); }
 
+
+/* ---------- Data entry ---------- */
+.subnav { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.subnav button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 14px; cursor: pointer; color: var(--ink-2); }
+.subnav button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.entry-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; box-shadow: var(--shadow); position: sticky; top: calc(var(--hdr, 118px) + 8px); z-index: 4; }
+.entry-bar label { font-size: 12px; color: var(--ink-2); display: flex; flex-direction: column; gap: 2px; }
+.entry-bar select, .entry-bar input[type=month] { padding: 6px 8px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); min-width: 150px; }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 8px; overflow: hidden; }
+.seg button { border: none; background: var(--surface); padding: 6px 14px; cursor: pointer; color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 600; }
+:root[data-theme="dark"] .seg button[aria-pressed="true"], :root[data-theme="dark"] .btn.solid { color: #0b0b0b; }
+.entry-status { font-size: 13px; color: var(--ink-2); margin-left: auto; align-self: center; }
+.entry-status.pending { color: var(--accent); font-weight: 600; }
+.btn.solid { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.icon { padding: 3px 8px; }
+.entry-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 960px) { .entry-grid { grid-template-columns: 1fr; } .entry-bar { position: static; } }
+.entry-side { position: sticky; top: calc(var(--hdr, 118px) + 100px); display: grid; gap: 16px; }
+@media (max-height: 760px) { .entry-bar, .entry-side { position: static; } }
+.form-sec h4 { margin: 16px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); }
+.frow { display: grid; grid-template-columns: minmax(0, 1fr) 190px 130px; gap: 12px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.frow.two { grid-template-columns: minmax(0, 1fr) 140px; }
+.frow.fhead { border-bottom: none; padding: 0; }
+.frow label { color: var(--ink); }
+.frow input { text-align: right; font-variant-numeric: tabular-nums; padding: 7px 10px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); width: 100%; }
+.frow input:focus, .txt:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.frow input.changed { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.frow input.invalid { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 9%, var(--surface)); }
+.hint { font-size: 12px; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.check { font-size: 12px; margin: 10px 0 0; }
+.sumrow { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.sumrow.big { font-weight: 700; border-top: 1px solid var(--line); padding-top: 7px; margin-top: 3px; }
+.sumrow .neg { color: var(--bad); }
+table.mgmt td, table.mgmt th { padding: 6px 8px; }
+table.mgmt .txt { width: 100%; min-width: 200px; }
+table.mgmt td.order { white-space: nowrap; width: 1%; }
+table.mgmt td.acts { white-space: nowrap; display: flex; gap: 6px; }
+td.c, th.c { text-align: center; }
+.txt, table.mgmt select, .addrow select { padding: 6px 8px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); }
+.addrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.addrow .txt { min-width: 240px; }
+.nowrap { white-space: nowrap; }
+.toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 10px 16px;
+  border-radius: 8px; z-index: 50; box-shadow: 0 4px 16px rgba(0,0,0,.2); max-width: min(640px, 92vw); }
+.toast.err { background: var(--bad); color: #fff; }
+body.busy { cursor: progress; }
+body.busy #tab-entry { pointer-events: none; opacity: .65; }
+
 /* ---------- Print ---------- */
 @media print {
   :root { --page: #fff; --surface: #fff; --surface-2: #f3f3f3; --ink: #000; --ink-2: #444; --line: #ccc; --shadow: none; }
-  header.top .actions, nav.tabs, .section-title .tools, .notice, footer .no-print { display: none !important; }
+  header.top .actions, nav.tabs, #tab-entry, .toast, .section-title .tools, .notice, footer .no-print { display: none !important; }
   header.top { position: static; }
   .card, .table-wrap, .kpi { break-inside: avoid; }
   thead th { position: static; }
@@ -189,6 +240,7 @@ footer { max-width: 1320px; margin: 0 auto; padding: 0 20px 30px; font-size: 12p
       <button role="tab" data-tab="pnl" aria-selected="false">P&amp;L Statement</button>
       <button role="tab" data-tab="bva" aria-selected="false">Budget vs Actual</button>
       <button role="tab" data-tab="compare" aria-selected="false">Compare Companies</button>
+      <button role="tab" data-tab="entry" aria-selected="false">Data Entry</button>
     </nav>
   </header>
 
@@ -290,6 +342,38 @@ footer { max-width: 1320px; margin: 0 auto; padding: 0 20px 30px; font-size: 12p
       </div>
       <div class="table-wrap"><table id="cmpTable"></table></div>
     </section>
+
+    <!-- Data entry -->
+    <section id="tab-entry" class="tab hidden">
+      <div class="subnav" id="entrySubnav">
+        <button data-sub="month" aria-pressed="true">Monthly entry</button>
+        <button data-sub="companies" aria-pressed="false">Companies</button>
+        <button data-sub="heads" aria-pressed="false">P&amp;L heads</button>
+        <button data-sub="log" aria-pressed="false">Change log</button>
+      </div>
+      <div id="sub-month" class="sub">
+        <div class="entry-bar">
+          <label>Company<select id="eCompany"></select></label>
+          <label>Month<input type="month" id="eMonth" required></label>
+          <label>Type<span class="seg" id="eKind"><button data-kind="actual" aria-pressed="true">Actual</button><button data-kind="budget" aria-pressed="false">Budget</button></span></label>
+          <button class="btn" id="eCopy" title="Fill empty boxes with the previous month's figures">Copy previous month</button>
+          <button class="btn" id="eReset" title="Go back to the values saved in the sheet">Undo changes</button>
+          <button class="btn" id="eClear">Empty all boxes</button>
+          <span class="entry-status" id="eStatus"></span>
+          <button class="btn solid" id="eSave" disabled>Save to Google Sheet</button>
+        </div>
+        <div class="entry-grid">
+          <div class="card" id="eForm"></div>
+          <div class="entry-side">
+            <div class="card" id="eSummary"></div>
+            <div class="card" id="eSubs"></div>
+          </div>
+        </div>
+      </div>
+      <div id="sub-companies" class="sub hidden"><div class="card" id="companiesPanel"></div></div>
+      <div id="sub-heads" class="sub hidden"><div class="card" id="headsPanel"></div></div>
+      <div id="sub-log" class="sub hidden"><div class="table-wrap" id="logPanel"></div></div>
+    </section>
   </main>
   <footer>
     <span id="footerInfo"></span>
@@ -297,12 +381,14 @@ footer { max-width: 1320px; margin: 0 auto; padding: 0 20px 30px; font-size: 12p
   </footer>
 </div>
 
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
 <script>
 /* =====================================================================
    CONFIGURATION — paste your Apps Script web app URL here (see README)
    ===================================================================== */
 const CONFIG = {
-  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbynh3QfqS7orsRSauDNdHiM0kZchs4OTFc-RHURM4dt2uJRSUXkkPp1hngpw9P3KCVONw/exec',          // e.g. 'https://script.google.com/macros/s/AKfy.../exec'
+  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxRpXLMDzPTgPld9nFg9U5LC_IzBOwx72HBWYIRS7Vxh1XoAED1h0NiUwQyubHZdB1M6g/exec',          // e.g. 'https://script.google.com/macros/s/AKfy.../exec'
   CONSOLIDATED_LABEL: 'All companies (consolidated)'
 };
 
@@ -440,13 +526,14 @@ function buildIndex(d) {
   const headMap = Object.fromEntries(heads.map(h => [h.head, h]));
   const warnings = (d.warnings || []).slice();
   const companySet = new Set(d.companies);
+  const inactive = new Set((d.companiesAll || []).filter(c => !c.active).map(c => c.name));
   const unknownHeads = new Set(), unknownCos = new Set();
 
   function index(rows) {
     const map = {}; // company -> month -> head -> amount
     for (const [m, c, h, amt] of rows) {
       if (!headMap[h]) { unknownHeads.add(h); continue; }
-      if (!companySet.has(c)) { unknownCos.add(c); continue; }
+      if (!companySet.has(c)) { if (!inactive.has(c)) unknownCos.add(c); continue; }
       ((map[c] ||= {})[m] ||= {});
       map[c][m][h] = (map[c][m][h] || 0) + amt;
     }
@@ -455,12 +542,12 @@ function buildIndex(d) {
   const actual = index(d.actuals), budget = index(d.budget);
   const subs = {}; // company -> month -> {active,new,churned}
   for (const [m, c, a, n, ch] of d.subs) {
-    if (!companySet.has(c)) { unknownCos.add(c); continue; }
+    if (!companySet.has(c)) { if (!inactive.has(c)) unknownCos.add(c); continue; }
     const r = ((subs[c] ||= {})[m] ||= { active: 0, added: 0, churned: 0 });
     r.active += a; r.added += n; r.churned += ch;
   }
   if (unknownHeads.size) warnings.push('Rows skipped — head not found in the Heads tab: ' + [...unknownHeads].join(', '));
-  if (unknownCos.size) warnings.push('Rows skipped — company not listed (or marked inactive) in the Companies tab: ' + [...unknownCos].join(', '));
+  if (unknownCos.size) warnings.push('Rows skipped — company not listed in the Companies tab: ' + [...unknownCos].join(', '));
 
   const actualMonths = new Set();
   for (const c in actual) for (const m in actual[c]) actualMonths.add(m);
@@ -627,6 +714,8 @@ function renderAll() {
   if (state.tab === 'pnl') renderPnl(cos, months);
   if (state.tab === 'bva') renderBva(cos, months);
   if (state.tab === 'compare') renderCompare(months);
+  if (state.tab === 'entry') { renderEntry(false); measureHeader(); }
+  document.querySelector('.filters').style.visibility = state.tab === 'entry' ? 'hidden' : '';
 }
 
 function renderWarnings() {
@@ -943,6 +1032,453 @@ function downloadCsv(rows, name) {
 }
 
 /* =====================================================================
+   Data entry (writes to Google Sheets through the Apps Script)
+   ===================================================================== */
+let PIN = null;
+const SECTION_TITLES = { 'Revenue': 'Revenue', 'Direct Cost': 'Direct costs', 'Opex': 'Operating expenses', 'Depreciation': 'Depreciation', 'Interest': 'Interest', 'Tax': 'Tax' };
+const MONTH_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const entry = { sub: 'month', company: null, month: null, kind: 'actual', key: null, saved: {}, savedSubs: null, prevActive: null };
+const fmtIn = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+
+function parseAmt(s) { s = String(s ?? '').replace(/[,₹\s]/g, ''); if (s === '') return null; const n = Number(s); return isFinite(n) ? n : undefined; }
+function fmtAmt(v) { return v === null || v === undefined ? '' : fmtIn.format(v); }
+function sameNum(a, b) { if (a === null || b === null || a === undefined || b === undefined) return (a ?? null) === (b ?? null); return Math.abs(a - b) < 0.005; }
+function prevMonth(m) { let y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1; if (mo === 0) { mo = 12; y--; } return y + '-' + String(mo).padStart(2, '0'); }
+function monthLabelLong(m) { return MONTH_LONG[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4); }
+function defaultEntryMonth() { const d = new Date(); return prevMonth(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
+function allCompanies() { return DATA.companiesAll || DATA.companies.map(n => ({ name: n, active: true })); }
+
+let toastTimer;
+function toast(msg, isErr) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = 'toast hidden'; }, isErr ? 7000 : 3500);
+}
+
+async function api(action, payload = {}) {
+  if (SOURCE === 'demo') { localApi(action, payload); return DATA; }
+  const res = await fetch(CONFIG.APPS_SCRIPT_URL, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ pin: PIN, action, ...payload })
+  });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.message || j.error || 'Request failed');
+  return j.data;
+}
+
+async function runAction(action, payload, okMsg, btn) {
+  const label = btn ? btn.textContent : '';
+  if (btn) btn.textContent = 'Saving…';
+  document.body.classList.add('busy');
+  try {
+    const data = await api(action, payload);
+    entry.key = null;
+    start(data, SOURCE);
+    toast(okMsg + (SOURCE === 'demo' ? ' (sample data: kept in this browser tab only)' : ''));
+    return true;
+  } catch (e) {
+    toast(e.message === 'Failed to fetch' ? 'Could not reach Google Sheets, so nothing was saved. Check your connection and try again.' : e.message, true);
+    return false;
+  } finally {
+    document.body.classList.remove('busy');
+    if (btn && btn.isConnected) btn.textContent = label;
+  }
+}
+
+function renderEntry(force) {
+  document.querySelectorAll('#entrySubnav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.sub === entry.sub));
+  document.querySelectorAll('#tab-entry .sub').forEach(s => s.classList.toggle('hidden', s.id !== 'sub-' + entry.sub));
+  if (entry.sub === 'month') renderMonthForm(force);
+  if (entry.sub === 'companies') renderCompanies();
+  if (entry.sub === 'heads') renderHeads();
+  if (entry.sub === 'log') renderLog();
+}
+
+/* ---------- Monthly entry form ---------- */
+function renderMonthForm(force) {
+  const cos = IDX.companies;
+  const sel = document.getElementById('eCompany');
+  if (!cos.length) {
+    sel.innerHTML = '';
+    document.getElementById('eForm').innerHTML = '<p>No active companies. Add one under <b>Companies</b>.</p>';
+    document.getElementById('eSummary').innerHTML = ''; document.getElementById('eSubs').innerHTML = '';
+    entry.key = null; return;
+  }
+  if (!cos.includes(entry.company)) entry.company = state.company !== '__all' && cos.includes(state.company) ? state.company : cos[0];
+  sel.innerHTML = cos.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  sel.value = entry.company;
+  if (!entry.month) entry.month = defaultEntryMonth();
+  document.getElementById('eMonth').value = entry.month;
+  document.querySelectorAll('#eKind button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === entry.kind));
+
+  const key = [entry.company, entry.month, entry.kind].join('|');
+  if (!force && key === entry.key) { updateEntryStatus(); return; }
+  entry.key = key;
+
+  const src = entry.kind === 'budget' ? IDX.budget : IDX.actual;
+  const pm = prevMonth(entry.month);
+  entry.saved = { ...(src[entry.company]?.[entry.month] || {}) };
+  const prev = src[entry.company]?.[pm] || {};
+  const kindLabel = entry.kind === 'budget' ? 'Budget' : 'Actual';
+
+  let html = `<h3>${kindLabel} figures: ${esc(entry.company)}, ${monthLabelLong(entry.month)}</h3>
+    <p class="desc">Amounts in ₹. Enter costs as positive numbers. Empty box = no value. Clearing a saved box deletes it from the sheet.</p>
+    <div class="frow fhead"><span></span><span class="hint">Amount (₹)</span><span class="hint">${monthLabel(pm)} (prev.)</span></div>`;
+  const sections = [...SECTIONS, ...new Set(IDX.heads.map(h => h.section).filter(s => !SECTIONS.includes(s)))];
+  for (const sec of sections) {
+    const hs = IDX.heads.filter(h => h.section === sec);
+    if (!hs.length) continue;
+    html += `<div class="form-sec"><h4>${esc(SECTION_TITLES[sec] || sec)}</h4>`;
+    for (const h of hs) {
+      const id = 'eh_' + h.order;
+      html += `<div class="frow"><label for="${id}">${esc(h.head)}</label>` +
+        `<input id="${id}" class="amt" inputmode="decimal" autocomplete="off" data-head="${esc(h.head)}" value="${fmtAmt(entry.saved[h.head])}">` +
+        `<span class="hint">${prev[h.head] !== undefined ? fmtIn.format(Math.round(prev[h.head])) : '–'}</span></div>`;
+    }
+    html += '</div>';
+  }
+  document.getElementById('eForm').innerHTML = html;
+
+  const sb = document.getElementById('eSubs');
+  if (entry.kind === 'actual') {
+    const s = IDX.subs[entry.company]?.[entry.month], ps = IDX.subs[entry.company]?.[pm];
+    entry.savedSubs = s ? { active: s.active, added: s.added, churned: s.churned } : { active: null, added: null, churned: null };
+    entry.prevActive = ps ? ps.active : null;
+    sb.innerHTML = `<h3>Subscribers</h3><p class="desc">Figures for ${monthLabel(entry.month)}.${ps ? ' Last month closed at ' + numFmt(ps.active) + ' active.' : ''}</p>` +
+      [['active', 'Active (month end)'], ['added', 'New connections'], ['churned', 'Disconnections']].map(([k, l]) =>
+        `<div class="frow two"><label for="es_${k}">${l}</label><input id="es_${k}" class="amt" data-sub="${k}" inputmode="numeric" autocomplete="off" value="${fmtAmt(entry.savedSubs[k])}"></div>`).join('') +
+      '<p class="check" id="eSubsCheck"></p>';
+  } else {
+    entry.savedSubs = null;
+    sb.innerHTML = '<h3>Subscribers</h3><p class="desc">Subscriber counts are entered with <b>Actual</b> figures.</p>';
+  }
+  updateEntryStatus();
+}
+
+function readForm() {
+  const values = {}, changed = {};
+  let invalid = 0;
+  document.querySelectorAll('#eForm input.amt').forEach(inp => {
+    const h = inp.dataset.head, v = parseAmt(inp.value), old = entry.saved[h] ?? null;
+    inp.classList.toggle('invalid', v === undefined);
+    if (v === undefined) { invalid++; inp.classList.remove('changed'); return; }
+    values[h] = v;
+    const ch = !sameNum(v, old);
+    inp.classList.toggle('changed', ch);
+    if (ch) changed[h] = v;
+  });
+  let subs = null, subsChanged = false;
+  if (entry.savedSubs) {
+    subs = {};
+    document.querySelectorAll('#eSubs input.amt').forEach(inp => {
+      const k = inp.dataset.sub, v = parseAmt(inp.value);
+      const bad = v === undefined || (v !== null && (v < 0 || !Number.isInteger(v)));
+      inp.classList.toggle('invalid', bad);
+      if (bad) { invalid++; inp.classList.remove('changed'); return; }
+      subs[k] = v;
+      const ch = !sameNum(v, entry.savedSubs[k]);
+      inp.classList.toggle('changed', ch);
+      if (ch) subsChanged = true;
+    });
+  }
+  return { values, changed, invalid, subs, subsChanged, count: Object.keys(changed).length + (subsChanged ? 1 : 0) };
+}
+
+function updateEntryStatus() {
+  if (!document.querySelector('#eForm input.amt')) return;
+  const f = readForm();
+  // live P&L summary
+  const sec = Object.fromEntries(SECTIONS.map(s => [s, 0]));
+  let any = false;
+  for (const h of IDX.heads) { const v = f.values[h.head]; if (v !== null && v !== undefined && sec[h.section] !== undefined) { sec[h.section] += v; any = true; } }
+  const rev = sec['Revenue'], gp = rev - sec['Direct Cost'], ebitda = gp - sec['Opex'], pat = ebitda - sec['Depreciation'] - sec['Interest'] - sec['Tax'];
+  const m = v => rev ? ' <span class="muted">(' + pct(v / rev * 100) + ')</span>' : '';
+  const row = (l, v, cls = '', extra = '') => `<div class="sumrow ${cls}"><span>${l}</span><span class="num${v < 0 ? ' neg' : ''}">${inr(v)}${extra}</span></div>`;
+  document.getElementById('eSummary').innerHTML = `<h3>Live summary</h3><p class="desc">Recalculates as you type${any ? '' : '. Nothing entered yet'}.</p>` +
+    row('Total revenue', rev) + row('Direct costs', sec['Direct Cost']) + row('Gross profit', gp, 'big', m(gp)) +
+    row('Operating expenses', sec['Opex']) + row('EBITDA', ebitda, 'big', m(ebitda)) +
+    row('Depreciation + interest + tax', sec['Depreciation'] + sec['Interest'] + sec['Tax']) + row('Net profit (PAT)', pat, 'big', m(pat));
+
+  const chk = document.getElementById('eSubsCheck');
+  if (chk && f.subs) {
+    const { active, added, churned } = f.subs;
+    if (entry.prevActive !== null && active != null && added != null && churned != null) {
+      const exp = entry.prevActive + added - churned;
+      chk.innerHTML = exp === active ? '<span class="fav">✓ Matches last month + new − disconnections.</span>'
+        : `<span class="adv">Check: ${numFmt(entry.prevActive)} + ${numFmt(added)} − ${numFmt(churned)} = ${numFmt(exp)}, but active is ${numFmt(active)}.</span>`;
+    } else chk.textContent = '';
+  }
+
+  const st = document.getElementById('eStatus');
+  const savedAny = Object.keys(entry.saved).length || (entry.savedSubs && Object.values(entry.savedSubs).some(v => v !== null));
+  st.textContent = f.invalid ? f.invalid + ' box(es) need a valid number' :
+    f.count ? f.count + ' unsaved change' + (f.count > 1 ? 's' : '') :
+    savedAny ? 'All figures saved' : 'Nothing saved for this month yet';
+  st.className = 'entry-status' + (f.invalid ? ' adv' : f.count ? ' pending' : '');
+  document.getElementById('eSave').disabled = !f.count || !!f.invalid;
+  document.getElementById('eReset').disabled = !f.count;
+}
+
+function entryDirty() {
+  if (state.tab !== 'entry' || entry.sub !== 'month' || !document.querySelector('#eForm input.amt')) return false;
+  return readForm().count > 0;
+}
+function confirmDiscard() { return !entryDirty() || confirm('You have unsaved changes on the entry form. Discard them?'); }
+
+async function saveMonth() {
+  const f = readForm();
+  if (f.invalid) { toast('Fix the boxes marked in red first.', true); return; }
+  if (!f.count) return;
+  const deletions = Object.values(f.changed).filter(v => v === null).length;
+  if (deletions && !confirm(deletions + ' saved value(s) were cleared and will be deleted from the sheet. Continue?')) return;
+  const payload = { kind: entry.kind, month: entry.month, company: entry.company, values: f.changed };
+  if (f.subsChanged) payload.subs = f.subs;
+  await runAction('saveMonth', payload, `Saved ${entry.kind === 'budget' ? 'budget' : 'actuals'} for ${entry.company}, ${monthLabel(entry.month)} ✓`, document.getElementById('eSave'));
+}
+
+function copyPrevMonth() {
+  const src = entry.kind === 'budget' ? IDX.budget : IDX.actual;
+  const pm = prevMonth(entry.month);
+  const prev = src[entry.company]?.[pm];
+  if (!prev) { toast('No ' + (entry.kind === 'budget' ? 'budget' : 'actual') + ' figures saved for ' + monthLabel(pm) + '.', true); return; }
+  let n = 0;
+  document.querySelectorAll('#eForm input.amt').forEach(inp => {
+    const v = prev[inp.dataset.head];
+    if (inp.value.trim() === '' && v !== undefined) { inp.value = fmtAmt(Math.round(v * 100) / 100); n++; }
+  });
+  updateEntryStatus();
+  toast(n ? `Copied ${n} figure(s) from ${monthLabel(pm)} into empty boxes. Review, then Save.` : 'No empty boxes to fill.');
+}
+
+/* ---------- Companies ---------- */
+function renderCompanies() {
+  const all = allCompanies();
+  const count = n => DATA.actuals.filter(r => r[1] === n).length + DATA.budget.filter(r => r[1] === n).length;
+  document.getElementById('companiesPanel').innerHTML = `<h3>Companies</h3>
+    <p class="desc">Renaming a company also renames it in every existing data row. Inactive companies are hidden from the dashboard and the entry form, but their data stays in the sheet. Set them back to Active at any time.</p>
+    <table class="mgmt"><thead><tr><th>Company name</th><th>Status</th><th class="n">Data rows</th><th></th></tr></thead><tbody>` +
+    all.map(c => `<tr data-old="${esc(c.name)}" data-active="${c.active ? 1 : 0}">
+      <td><input class="txt" data-f="name" value="${esc(c.name)}" maxlength="80" aria-label="Company name"></td>
+      <td><select data-f="active" aria-label="Status"><option value="1"${c.active ? ' selected' : ''}>Active</option><option value="0"${c.active ? '' : ' selected'}>Inactive</option></select></td>
+      <td class="n">${numFmt(count(c.name))}</td>
+      <td><button class="btn" data-act="saveCo" disabled>Save</button></td></tr>`).join('') +
+    `</tbody></table>
+    <div class="addrow"><input class="txt" id="newCo" placeholder="New company name" maxlength="80"><button class="btn solid" id="addCoBtn">Add company</button></div>`;
+}
+
+/* ---------- P&L heads ---------- */
+function renderHeads() {
+  const count = h => DATA.actuals.filter(r => r[2] === h).length + DATA.budget.filter(r => r[2] === h).length;
+  const secOpts = cur => SECTIONS.map(s => `<option value="${s}"${s === cur ? ' selected' : ''}>${SECTION_TITLES[s]}</option>`).join('') +
+    (SECTIONS.includes(cur) ? '' : `<option value="${esc(cur)}" selected>${esc(cur)} (invalid)</option>`);
+  const sections = [...SECTIONS, ...new Set(IDX.heads.map(h => h.section).filter(s => !SECTIONS.includes(s)))];
+  let body = '';
+  for (const sec of sections) {
+    const hs = IDX.heads.filter(h => h.section === sec);
+    if (!hs.length) continue;
+    body += `<tr class="sec"><th colspan="6">${esc(SECTION_TITLES[sec] || sec)}</th></tr>`;
+    hs.forEach((h, i) => {
+      const n = count(h.head);
+      body += `<tr data-old="${esc(h.head)}" data-section="${esc(h.section)}" data-arpu="${h.arpu ? 1 : 0}">
+        <td class="order"><button class="btn icon" data-act="up" title="Move up" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button><button class="btn icon" data-act="down" title="Move down" aria-label="Move down"${i === hs.length - 1 ? ' disabled' : ''}>↓</button></td>
+        <td><input class="txt" data-f="head" value="${esc(h.head)}" maxlength="80" aria-label="Head name"></td>
+        <td><select data-f="section" aria-label="Section">${secOpts(h.section)}</select></td>
+        <td class="c"><input type="checkbox" data-f="arpu"${h.arpu ? ' checked' : ''} aria-label="Include in ARPU"></td>
+        <td class="n">${numFmt(n)}</td>
+        <td class="acts"><button class="btn" data-act="saveHead" disabled>Save</button><button class="btn" data-act="delHead"${n ? ` disabled title="Used in ${n} data rows. Rename it instead."` : ''}>Delete</button></td></tr>`;
+    });
+  }
+  document.getElementById('headsPanel').innerHTML = `<h3>P&amp;L heads</h3>
+    <p class="desc">The P&amp;L shows heads in this order. Renaming a head also renames it in all existing Actual and Budget rows. A head can be deleted only when no data uses it. <b>ARPU</b>: tick the revenue heads that count towards ARPU.</p>
+    <table class="mgmt"><thead><tr><th>Order</th><th>Head</th><th>Section</th><th class="c">ARPU</th><th class="n">Data rows</th><th></th></tr></thead><tbody>${body}</tbody></table>
+    <div class="addrow"><input class="txt" id="newHead" placeholder="New head name" maxlength="80">
+      <select id="newHeadSec">${SECTIONS.map(s => `<option value="${s}">${SECTION_TITLES[s]}</option>`).join('')}</select>
+      <label class="toggle"><input type="checkbox" id="newHeadArpu"> Include in ARPU</label>
+      <button class="btn solid" id="addHeadBtn">Add head</button></div>`;
+}
+
+/* ---------- Change log ---------- */
+function renderLog() {
+  const log = DATA.log || [];
+  const fmtV = v => typeof v === 'number' ? fmtIn.format(v) : esc(v);
+  const fmtM = v => /^\d{4}-\d{2}$/.test(v) ? monthLabel(v) : esc(v);
+  document.getElementById('logPanel').innerHTML = !log.length ? '<p style="padding:20px">No changes recorded yet. Every save made from this dashboard is listed here and in the <b>Change Log</b> tab of the sheet.</p>' :
+    `<table><thead><tr><th>When</th><th>Action</th><th>Month</th><th>Company</th><th>Item</th><th class="n">Old value</th><th class="n">New value</th></tr></thead><tbody>` +
+    log.map(r => `<tr><td class="nowrap">${esc(isNaN(new Date(r[0])) ? r[0] : new Date(r[0]).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }))}</td><td>${esc(r[1])}</td><td>${fmtM(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="n">${fmtV(r[5])}</td><td class="n">${fmtV(r[6])}</td></tr>`).join('') +
+    `</tbody></table><p class="legend-note" style="padding:0 12px 10px">Latest ${log.length} changes. The full history is in the <b>Change Log</b> tab of the sheet.</p>`;
+}
+
+/* ---------- Sample-data mode: apply the same operations in memory ---------- */
+function localApi(a, p) {
+  const d = DATA, now = new Date().toISOString();
+  d.log ||= []; d.companiesAll ||= d.companies.map(n => ({ name: n, active: true }));
+  const log = (action, month, company, item, o, n) => d.log.unshift([now, action, month, company, item, o ?? '', n]);
+  const clean = (v, what) => { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); if (!s) throw new Error(what + ' cannot be empty.'); return s; };
+  const syncCos = () => { d.companies = d.companiesAll.filter(c => c.active).map(c => c.name); };
+  const reorder = () => d.heads.forEach((h, i) => { h.order = i; });
+  if (a === 'saveMonth') {
+    const arr = p.kind === 'budget' ? d.budget : d.actuals;
+    for (const [h, v] of Object.entries(p.values || {})) {
+      const match = r => r[0] === p.month && r[1] === p.company && r[2] === h;
+      const olds = arr.filter(match), old = olds.length ? olds.reduce((s, r) => s + r[3], 0) : null;
+      for (let i = arr.length - 1; i >= 0; i--) if (match(arr[i])) arr.splice(i, 1);
+      if (v !== null) arr.push([p.month, p.company, h, v]);
+      log('Save ' + (p.kind === 'budget' ? 'Budget' : 'Actual'), p.month, p.company, h, old, v === null ? '(deleted)' : v);
+    }
+    if (p.subs && p.kind !== 'budget') {
+      const i = d.subs.findIndex(r => r[0] === p.month && r[1] === p.company);
+      const o = i >= 0 ? d.subs[i] : null;
+      if (i >= 0) d.subs.splice(i, 1);
+      const s = p.subs;
+      if ([s.active, s.added, s.churned].some(v => v !== null)) d.subs.push([p.month, p.company, s.active || 0, s.added || 0, s.churned || 0]);
+      ['active', 'added', 'churned'].forEach((k, j) => { const ov = o ? o[j + 2] : null; if (ov !== s[k]) log('Save Subscribers', p.month, p.company, ['Active subscribers', 'New connections', 'Disconnections'][j], ov, s[k] ?? '(deleted)'); });
+    }
+  } else if (a === 'addCompany') {
+    const name = clean(p.name, 'Company name');
+    if (d.companiesAll.some(c => c.name.toLowerCase() === name.toLowerCase())) throw new Error(`A company named "${name}" already exists.`);
+    d.companiesAll.push({ name, active: true }); syncCos(); log('Add company', '', name, 'Company', '', name);
+  } else if (a === 'updateCompany') {
+    const name = clean(p.name, 'Company name'), c = d.companiesAll.find(x => x.name === p.oldName);
+    if (!c) throw new Error('Company not found.');
+    if (name !== p.oldName) {
+      if (d.companiesAll.some(x => x !== c && x.name.toLowerCase() === name.toLowerCase())) throw new Error(`A company named "${name}" already exists.`);
+      for (const arr of [d.actuals, d.budget, d.subs]) for (const r of arr) if (r[1] === p.oldName) r[1] = name;
+      c.name = name; log('Rename company', '', name, 'Company', p.oldName, name);
+    }
+    if (c.active !== p.active) { c.active = p.active; log(p.active ? 'Activate company' : 'Deactivate company', '', name, 'Active', p.active ? 'No' : 'Yes', p.active ? 'Yes' : 'No'); }
+    syncCos();
+  } else if (a === 'addHead') {
+    const head = clean(p.head, 'Head name');
+    if (d.heads.some(h => h.head.toLowerCase() === head.toLowerCase())) throw new Error(`A head named "${head}" already exists.`);
+    let at = -1; d.heads.forEach((h, i) => { if (h.section === p.section) at = i; });
+    d.heads.splice(at >= 0 ? at + 1 : d.heads.length, 0, { head, section: p.section, arpu: !!p.arpu }); reorder();
+    log('Add head', '', '', head, '', p.section);
+  } else if (a === 'updateHead') {
+    const head = clean(p.head, 'Head name'), h = d.heads.find(x => x.head === p.oldName);
+    if (!h) throw new Error('Head not found.');
+    if (head !== p.oldName) {
+      if (d.heads.some(x => x !== h && x.head.toLowerCase() === head.toLowerCase())) throw new Error(`A head named "${head}" already exists.`);
+      for (const arr of [d.actuals, d.budget]) for (const r of arr) if (r[2] === p.oldName) r[2] = head;
+      log('Rename head', '', '', 'Head', p.oldName, head); h.head = head;
+    }
+    if (h.section !== p.section) { log('Change head section', '', '', head, h.section, p.section); h.section = p.section; }
+    if (h.arpu !== !!p.arpu) { log('Change ARPU flag', '', '', head, h.arpu ? 'Yes' : 'No', p.arpu ? 'Yes' : 'No'); h.arpu = !!p.arpu; }
+  } else if (a === 'moveHead') {
+    const i = d.heads.findIndex(h => h.head === p.head); let j = i + p.dir;
+    while (j >= 0 && j < d.heads.length && d.heads[j].section !== d.heads[i].section) j += p.dir;
+    if (i >= 0 && j >= 0 && j < d.heads.length) { [d.heads[i], d.heads[j]] = [d.heads[j], d.heads[i]]; reorder(); }
+  } else if (a === 'deleteHead') {
+    const n = d.actuals.concat(d.budget).filter(r => r[2] === p.head).length;
+    if (n) throw new Error(`"${p.head}" is used in ${n} data rows, so it cannot be deleted. Rename it instead.`);
+    d.heads = d.heads.filter(h => h.head !== p.head); reorder(); log('Delete head', '', '', p.head, p.head, '(deleted)');
+  } else throw new Error('Unknown action');
+  d.updated = now;
+}
+
+/* ---------- Entry wiring ---------- */
+function measureHeader() { document.documentElement.style.setProperty('--hdr', document.querySelector('header.top').offsetHeight + 'px'); }
+window.addEventListener('resize', measureHeader);
+
+function wireEntry() {
+  document.querySelectorAll('#entrySubnav button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.sub !== entry.sub && !confirmDiscard()) return;
+    entry.sub = b.dataset.sub; entry.key = null; renderEntry(true);
+  }));
+  const eCompany = document.getElementById('eCompany'), eMonth = document.getElementById('eMonth');
+  eCompany.addEventListener('change', () => {
+    if (!confirmDiscard()) { eCompany.value = entry.company; return; }
+    entry.company = eCompany.value; renderMonthForm(false);
+  });
+  eMonth.addEventListener('change', () => {
+    if (!/^\d{4}-\d{2}$/.test(eMonth.value)) { eMonth.value = entry.month; return; }
+    if (!confirmDiscard()) { eMonth.value = entry.month; return; }
+    entry.month = eMonth.value; renderMonthForm(false);
+  });
+  document.querySelectorAll('#eKind button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.kind === entry.kind || !confirmDiscard()) return;
+    entry.kind = b.dataset.kind; renderMonthForm(false);
+  }));
+  document.getElementById('eSave').addEventListener('click', saveMonth);
+  document.getElementById('eCopy').addEventListener('click', copyPrevMonth);
+  document.getElementById('eReset').addEventListener('click', () => renderMonthForm(true));
+  document.getElementById('eClear').addEventListener('click', () => {
+    if (!confirm('Empty every box on this form? Nothing is deleted from the sheet until you press Save.')) return;
+    document.querySelectorAll('#eForm input.amt, #eSubs input.amt').forEach(i => { i.value = ''; });
+    updateEntryStatus();
+  });
+
+  const formArea = document.getElementById('sub-month');
+  formArea.addEventListener('input', e => { if (e.target.matches('input.amt')) updateEntryStatus(); });
+  formArea.addEventListener('focusout', e => {
+    if (!e.target.matches('input.amt')) return;
+    const v = parseAmt(e.target.value);
+    if (v !== undefined) e.target.value = fmtAmt(v);
+  });
+  formArea.addEventListener('focusin', e => { if (e.target.matches('input.amt')) e.target.select(); });
+  formArea.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !e.target.matches('input.amt')) return;
+    e.preventDefault();
+    const all = [...document.querySelectorAll('#eForm input.amt, #eSubs input.amt')];
+    const next = all[all.indexOf(e.target) + 1];
+    if (next) next.focus(); else document.getElementById('eSave').focus();
+  });
+
+  // Companies
+  const cp = document.getElementById('companiesPanel');
+  cp.addEventListener('input', e => {
+    const tr = e.target.closest('tr[data-old]'); if (!tr) return;
+    const name = tr.querySelector('[data-f=name]').value.trim(), act = tr.querySelector('[data-f=active]').value;
+    tr.querySelector('[data-act=saveCo]').disabled = !name || (name === tr.dataset.old && act === tr.dataset.active);
+  });
+  cp.addEventListener('click', async e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    if (btn.id === 'addCoBtn') {
+      const name = document.getElementById('newCo').value.trim();
+      if (!name) { toast('Type a company name first.', true); return; }
+      await runAction('addCompany', { name }, `Added company "${name}" ✓`, btn);
+    } else if (btn.dataset.act === 'saveCo') {
+      const tr = btn.closest('tr'), oldName = tr.dataset.old;
+      const name = tr.querySelector('[data-f=name]').value.trim(), active = tr.querySelector('[data-f=active]').value === '1';
+      if (name !== oldName && !confirm(`Rename "${oldName}" to "${name}"? All existing data rows for this company are renamed too.`)) return;
+      if (await runAction('updateCompany', { oldName, name, active }, `Company "${name}" updated ✓`, btn) && entry.company === oldName) entry.company = name;
+    }
+  });
+  cp.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'newCo') document.getElementById('addCoBtn').click(); });
+
+  // Heads
+  const hp = document.getElementById('headsPanel');
+  const headChanged = tr => {
+    const head = tr.querySelector('[data-f=head]').value.trim();
+    tr.querySelector('[data-act=saveHead]').disabled = !head || (head === tr.dataset.old && tr.querySelector('[data-f=section]').value === tr.dataset.section &&
+      (tr.querySelector('[data-f=arpu]').checked ? '1' : '0') === tr.dataset.arpu);
+  };
+  hp.addEventListener('input', e => { const tr = e.target.closest('tr[data-old]'); if (tr) headChanged(tr); });
+  hp.addEventListener('change', e => { const tr = e.target.closest('tr[data-old]'); if (tr) headChanged(tr); });
+  hp.addEventListener('click', async e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    const tr = btn.closest('tr[data-old]');
+    if (btn.id === 'addHeadBtn') {
+      const head = document.getElementById('newHead').value.trim();
+      if (!head) { toast('Type a head name first.', true); return; }
+      await runAction('addHead', { head, section: document.getElementById('newHeadSec').value, arpu: document.getElementById('newHeadArpu').checked }, `Added head "${head}" ✓`, btn);
+    } else if (btn.dataset.act === 'up' || btn.dataset.act === 'down') {
+      await runAction('moveHead', { head: tr.dataset.old, dir: btn.dataset.act === 'up' ? -1 : 1 }, 'Order updated ✓', btn);
+    } else if (btn.dataset.act === 'saveHead') {
+      const oldName = tr.dataset.old, head = tr.querySelector('[data-f=head]').value.trim();
+      if (head !== oldName && !confirm(`Rename "${oldName}" to "${head}"? All existing Actual and Budget rows for this head are renamed too.`)) return;
+      await runAction('updateHead', { oldName, head, section: tr.querySelector('[data-f=section]').value, arpu: tr.querySelector('[data-f=arpu]').checked }, `Head "${head}" updated ✓`, btn);
+    } else if (btn.dataset.act === 'delHead') {
+      if (!confirm(`Delete the head "${tr.dataset.old}"?`)) return;
+      await runAction('deleteHead', { head: tr.dataset.old }, `Deleted "${tr.dataset.old}" ✓`, btn);
+    }
+  });
+  hp.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'newHead') document.getElementById('addHeadBtn').click(); });
+
+  window.addEventListener('beforeunload', e => { if (entryDirty()) { e.preventDefault(); e.returnValue = ''; } });
+}
+wireEntry();
+
+/* =====================================================================
    Loading & auth
    ===================================================================== */
 const PIN_KEY = 'ispPnlPin';
@@ -954,12 +1490,14 @@ async function fetchData(pin) {
   });
   const j = await res.json();
   if (!j.ok) throw new Error(j.message || j.error || 'Request failed');
+  PIN = pin;
   return j.data;
 }
 
 function start(data, source) {
   DATA = data; SOURCE = source;
   IDX = buildIndex(data);
+  entry.key = null;
   document.getElementById('login').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
   fillFilters();
@@ -969,6 +1507,7 @@ function start(data, source) {
 function demoData() {
   const d = generateSampleData();
   return { ...d, heads: DEFAULT_HEADS.map((h, i) => ({ head: h[0], section: h[1], arpu: h[2] === 'Yes', order: i })),
+           companiesAll: d.companies.map(name => ({ name, active: true })), log: [],
            warnings: [], updated: new Date().toISOString(), sheetName: 'Sample data' };
 }
 
@@ -1013,10 +1552,12 @@ document.getElementById('bvaCsv').addEventListener('click', () => downloadCsv(la
 document.getElementById('cmpCsv').addEventListener('click', () => downloadCsv(lastCmpCsv, 'Company_Comparison'));
 document.getElementById('themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 document.getElementById('lockBtn').addEventListener('click', () => {
+  if (!confirmDiscard()) return;
   localStorage.removeItem(PIN_KEY); sessionStorage.removeItem(PIN_KEY);
   location.href = location.pathname;
 });
 document.getElementById('refreshBtn').addEventListener('click', async () => {
+  if (!confirmDiscard()) return;
   if (SOURCE === 'demo') { start(demoData(), 'demo'); return; }
   const pin = localStorage.getItem(PIN_KEY) || sessionStorage.getItem(PIN_KEY);
   if (!pin) { location.reload(); return; }
@@ -1024,6 +1565,7 @@ document.getElementById('refreshBtn').addEventListener('click', async () => {
   try { start(await fetchData(pin), 'sheet'); } catch (e) { alert(e.message); } finally { b.textContent = 'Refresh'; b.disabled = false; }
 });
 document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.tab !== state.tab && !confirmDiscard()) return;
   state.tab = b.dataset.tab;
   document.querySelectorAll('nav.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + state.tab));
