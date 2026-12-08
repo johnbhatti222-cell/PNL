@@ -195,6 +195,7 @@ body.busy { cursor: progress; }
 body.busy #tab-entry { pointer-events: none; opacity: .65; }
 
 /* ---------- Print ---------- */
+@page { size: A4; margin: 12mm; }
 @media print {
   :root { --page: #fff; --surface: #fff; --surface-2: #f3f3f3; --ink: #000; --ink-2: #444; --line: #ccc; --shadow: none; }
   header.top .actions, nav.tabs, #tab-entry, .toast, .modal, .section-title .tools, .notice, footer .no-print { display: none !important; }
@@ -1083,38 +1084,92 @@ const store = {
 
 function inFrame() { try { return window.self !== window.top; } catch { return true; } }
 
+/**
+ * Print / PDF. The current tab is rebuilt as a clean A4 document and printed from a hidden frame.
+ * The page margins are part of the document itself (a header/footer spacer that repeats on every
+ * page, plus side padding), and the CSS page margin is set to 0, so the printout has the same
+ * 12 mm margins whatever the print dialog's "Margins" setting is.
+ */
 async function doPrint() {
-  if (!inFrame()) { window.print(); return; }
-  // Inside a preview frame the browser may silently ignore print(). A real print
-  // dialog blocks until it is closed, so a near-instant return means it was blocked.
-  const t0 = performance.now();
-  try { window.print(); } catch { /* blocked */ }
-  if (performance.now() - t0 > 400) return;
+  const printed = await printViaFrame(buildPrintableHtml(false));
+  if (printed) return;
   const ok = await askConfirm('Printing is blocked because the dashboard is open inside a preview window. Download a printable copy instead? Open the downloaded file, and it will show the print dialog, where you can print or choose "Save as PDF".', 'Download printable copy');
   if (ok) downloadPrintable();
 }
 
-/** A standalone HTML copy of the current tab (tables + chart images) that prints itself when opened. */
-function downloadPrintable() {
+function printViaFrame(html) {
+  return new Promise(resolve => {
+    const f = document.createElement('iframe');
+    f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none';
+    f.onload = () => setTimeout(() => {
+      // A real print dialog blocks until closed; a near-instant return inside a preview frame means it was blocked.
+      const t0 = performance.now();
+      let failed = false;
+      try { f.contentWindow.focus(); f.contentWindow.print(); } catch { failed = true; }
+      const blocked = failed || (inFrame() && performance.now() - t0 < 400);
+      setTimeout(() => f.remove(), 1500);
+      resolve(!blocked);
+    }, 200);
+    f.srcdoc = html;
+    document.body.appendChild(f);
+  });
+}
+
+function buildPrintableHtml(autoPrint) {
   const sec = document.getElementById('tab-' + state.tab);
   const title = (sec.querySelector('.section-title h2') || {}).textContent || 'ISP Group P&L';
   const charts = [...sec.querySelectorAll('.card')].filter(c => c.querySelector('canvas')).map(c =>
-    `<div class="chart"><h3>${esc(c.querySelector('h3')?.textContent || '')}</h3><img src="${c.querySelector('canvas').toDataURL('image/png')}"></div>`).join('');
-  const tables = [...sec.querySelectorAll('table')].map(t => t.outerHTML).join('');
+    `<div class="chart"><h3>${esc(c.querySelector('h3')?.textContent || '')}</h3><img src="${c.querySelector('canvas').toDataURL('image/png')}" alt=""></div>`).join('');
+  const tableEls = [...sec.querySelectorAll('table')];
+  const tables = tableEls.map(t => t.outerHTML).join('');
   const notes = [...sec.querySelectorAll('.legend-note, #bvaNote')].map(n => n.textContent.trim()).filter(Boolean).map(t => `<p class="note">${esc(t)}</p>`).join('');
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
-    body{font:12px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111;margin:24px}
-    h1{font-size:17px;margin:0 0 4px}.meta{color:#555;margin:0 0 16px}
-    .charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}.chart h3{font-size:12px;margin:0 0 4px}.chart img{width:100%}
-    table{border-collapse:collapse;width:100%}th,td{padding:4px 8px;border-bottom:1px solid #ddd;text-align:left}
-    td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}thead th{background:#f1f3f6;font-size:11px;color:#444}
-    tr.sec th{background:#f1f3f6;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#555}tr.line th{padding-left:20px;font-weight:400}
-    tr.sub th,tr.sub td{font-weight:600}tr.total th,tr.total td{font-weight:700;border-top:2px solid #999}tr.pct th,tr.pct td{color:#555;font-style:italic}
-    tbody th{font-weight:400;white-space:nowrap}.neg,.adv{color:#c62828}.fav{color:#006c10}.note{color:#555;font-size:11px}
-    @page{size:landscape;margin:12mm}@media print{body{margin:0}}
-  </style></head><body><h1>${esc(title)}</h1><p class="meta">${esc(document.getElementById('footerInfo').textContent)} Printed ${new Date().toLocaleString('en-IN')}.</p>
-  ${charts ? '<div class="charts">' + charts + '</div>' : ''}${tables}${notes}
-  <script>window.addEventListener('load',function(){setTimeout(function(){window.print()},300)})<\/script></body></html>`;
+  // A4 portrait fits about 7 columns; wider tables (many months) go landscape.
+  const cols = Math.max(0, ...tableEls.map(t => t.querySelector('tr')?.children.length || 0));
+  const landscape = cols > 7;
+  const font = cols > 11 ? 9 : cols > 7 ? 10 : 11;
+  const M = 12; // page margin in mm, on every side
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+    @page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: 0; }
+    html, body { margin: 0; padding: 0; }
+    body { font: ${font}px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #111;
+           -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    table.page { width: 100%; border-collapse: collapse; }
+    table.page > thead > tr > td, table.page > tfoot > tr > td { height: ${M}mm; padding: 0; border: 0; }
+    table.page > tbody > tr > td { padding: 0 ${M}mm; border: 0; vertical-align: top; }
+    h1 { font-size: ${font + 5}px; margin: 0 0 3px; break-after: avoid; }
+    .meta { color: #555; margin: 0 0 10px; font-size: ${font - 1}px; }
+    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-bottom: 6mm; break-inside: avoid; }
+    .chart { break-inside: avoid; } .chart h3 { font-size: ${font}px; margin: 0 0 3px; } .chart img { width: 100%; display: block; }
+    table.rep { border-collapse: collapse; width: 100%; }
+    table.rep th, table.rep td { padding: 3px 6px; border-bottom: 1px solid #d9d9d9; text-align: left; }
+    table.rep tr { break-inside: avoid; }
+    table.rep thead { display: table-header-group; }
+    table.rep td.n, table.rep th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    table.rep thead th { background: #eef1f5; font-size: ${font - 1}px; color: #333; }
+    tr.sec th { background: #f4f6f8; font-size: ${font - 1}px; text-transform: uppercase; letter-spacing: .04em; color: #555; }
+    tr.line th { padding-left: 16px; font-weight: 400; }
+    tr.sub th, tr.sub td { font-weight: 600; }
+    tr.total th, tr.total td { font-weight: 700; border-top: 1.5px solid #888; }
+    tr.pct th, tr.pct td { color: #555; font-style: italic; }
+    table.rep tbody th { font-weight: 400; white-space: nowrap; } table.rep tbody tr.sub th, table.rep tbody tr.total th { font-weight: 700; }
+    .neg, .adv { color: #c62828; } .fav { color: #006c10; } .muted { color: #666; }
+    .note { color: #555; font-size: ${font - 1}px; margin: 6px 0 0; }
+    @media screen { body { background: #e9ebee; } table.page { width: ${landscape ? 297 : 210}mm; margin: 16px auto; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.2); } }
+  </style></head><body>
+  <table class="page"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>
+    <h1>${esc(title)}</h1>
+    <p class="meta">${esc(document.getElementById('footerInfo').textContent)} Printed ${new Date().toLocaleString('en-IN')}.</p>
+    ${charts ? '<div class="charts">' + charts + '</div>' : ''}${tables.replace(/<table id="/g, '<table class="rep" id="')}${notes}
+  </td></tr></tbody></table>
+  ${autoPrint ? '<script>window.addEventListener("load",function(){setTimeout(function(){window.print()},300)})<\/script>' : ''}
+  </body></html>`;
+}
+
+/** Download the printable copy (used when printing is blocked). It prints itself when opened. */
+function downloadPrintable() {
+  const html = buildPrintableHtml(true);
+  const title = (document.querySelector('#tab-' + state.tab + ' .section-title h2') || {}).textContent || 'report';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
   a.download = (title.replace(/[^\w\- ]+/g, ' ').trim().replace(/\s+/g, '_') || 'report') + '.html';
